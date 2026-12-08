@@ -1,8 +1,14 @@
 (() => {
-  if (!window.location.hash) {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    window.scrollTo(0, 0);
+  const resetTopInstant = () => {
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  };
+  if (!window.location.hash && 'scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
   }
+  resetTopInstant();
+  window.addEventListener('load', resetTopInstant, { once: true });
 
   const showreel = document.getElementById('showreel');
   const showreelVideo = document.getElementById('showreel-video');
@@ -434,7 +440,6 @@
       showreelSound.addEventListener('click', (e) => {
         e.stopPropagation();
         unmuteShowreel();
-        showreelVideo.focus();
       });
     }
 

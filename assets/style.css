@@ -18,6 +18,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-anchor: none;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
