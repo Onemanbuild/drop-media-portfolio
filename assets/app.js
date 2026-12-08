@@ -399,17 +399,9 @@
     });
   }
 
-  /* ---- Hero Showreel Smart Auto-Unmute & Mute/Pause on Scroll ---- */
+  /* ---- Hero Showreel Instant Muted Autoplay + Highlight Sound Button + Scroll Silence ---- */
   if (showreel && showreelVideo) {
-    let soundUnlocked = false;
     let hasLeftHero = false;
-
-    const removeUnlockListeners = () => {
-      document.removeEventListener('pointerdown', onFirstInteraction, true);
-      document.removeEventListener('click', onFirstInteraction, true);
-      document.removeEventListener('touchend', onFirstInteraction, true);
-      document.removeEventListener('keydown', onFirstInteraction, true);
-    };
 
     const unmuteShowreel = () => {
       stopCardPreview();
@@ -417,16 +409,7 @@
       showreelVideo.defaultMuted = false;
       showreelVideo.controls = true;
       showreel.classList.add('is-unmuted');
-      const p = showreelVideo.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          soundUnlocked = true;
-          removeUnlockListeners();
-        }).catch(() => {});
-      } else {
-        soundUnlocked = true;
-        removeUnlockListeners();
-      }
+      showreelVideo.play().catch(() => {});
     };
 
     showreelVideo.addEventListener('timeupdate', () => {
@@ -449,31 +432,12 @@
       }
     });
 
-    function onFirstInteraction(e) {
-      if (soundUnlocked || !showreelInView || !modal.hidden || reduceMotion) return;
-      if (e.target && e.target.closest && e.target.closest('.card, #video-modal, a')) return;
-      unmuteShowreel();
-    }
-
     if (!reduceMotion) {
-      // Try unmuted autoplay first; if blocked by browser policy, fall back seamlessly to muted autoplay
-      showreelVideo.muted = false;
-      showreelVideo.defaultMuted = false;
-      showreelVideo.play().then(() => {
-        soundUnlocked = true;
-        showreelVideo.controls = true;
-        showreel.classList.add('is-unmuted');
-      }).catch(() => {
-        showreelVideo.muted = true;
-        showreelVideo.defaultMuted = true;
-        showreelVideo.controls = false;
-        showreel.classList.remove('is-unmuted');
-        showreelVideo.play().catch(() => {});
-        document.addEventListener('pointerdown', onFirstInteraction, true);
-        document.addEventListener('click', onFirstInteraction, true);
-        document.addEventListener('touchend', onFirstInteraction, true);
-        document.addEventListener('keydown', onFirstInteraction, true);
-      });
+      // Strictly keep muted on initial load so iOS Safari / Android Chrome autoplay immediately
+      showreelVideo.muted = true;
+      showreelVideo.defaultMuted = true;
+      showreelVideo.playsInline = true;
+      showreelVideo.play().catch(() => {});
     } else {
       showreelVideo.pause();
     }
