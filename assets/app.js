@@ -3,10 +3,10 @@
   const showreelPlay = document.getElementById('showreel-play');
   const showreelBadge = showreel ? showreel.querySelector('.showreel__badge') : null;
   const filterBtns = Array.from(document.querySelectorAll('.filter-btn[data-filter]'));
-  const groups = {
-    vertical: document.querySelector('[data-group="vertical"]'),
-    widescreen: document.querySelector('[data-group="widescreen"]'),
-  };
+  const groups = Array.from(document.querySelectorAll('[data-group]'));
+  const srVideoSrc = (showreel && showreel.dataset.video) || 'media/videos/drop-media-workflow.mp4';
+  const srPosterSrc = (showreel && showreel.dataset.poster) || 'media/posters/workflow-hero.jpg';
+  const srLabel = (showreel && showreel.dataset.label) || 'ຂັ້ນຕອນການຜະລິດ Drop Media';
   const cards = Array.from(document.querySelectorAll('.card[data-video]'));
 
   const modal = document.getElementById('video-modal');
@@ -161,7 +161,7 @@
 
     const v = document.createElement('video');
     v.className = 'showreel__preview';
-    v.src = 'media/videos/showreel_30s.mp4';
+    v.src = srVideoSrc;
     v.muted = true;
     v.defaultMuted = true;
     v.loop = true;
@@ -212,13 +212,13 @@
       stopShowreelPreview();
       const v = document.createElement('video');
       v.className = 'showreel__video';
-      v.src = 'media/videos/showreel_30s.mp4';
-      v.poster = 'media/posters/showreel-hero.jpg';
+      v.src = srVideoSrc;
+      v.poster = srPosterSrc;
       v.controls = true;
       v.autoplay = true;
       v.playsInline = true;
       v.preload = 'metadata';
-      v.setAttribute('aria-label', 'Showreel ລວມຜົນງານ Drop Media');
+      v.setAttribute('aria-label', srLabel);
       showreel.classList.add('is-playing');
       showreel.appendChild(v);
       v.play().catch(() => {});
@@ -317,12 +317,9 @@
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
 
-      if (groups.vertical) {
-        groups.vertical.hidden = target === 'widescreen';
-      }
-      if (groups.widescreen) {
-        groups.widescreen.hidden = target === 'vertical';
-      }
+      groups.forEach((group) => {
+        group.hidden = target !== 'all' && group.dataset.group !== target;
+      });
     });
   });
 

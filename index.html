@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Drop Media — ຜົນງານວິດີໂອ AI</title>
-<meta name="description" content="ຄັງຜົນງານວິດີໂອ AI ຈາກ Drop Media ລວມຄລິບແນວຕັ້ງ 9:16 ແລະ ແນວນອນ 16:9 ພ້ອມ Showreel 30 ວິນາທີ.">
+<title>Drop Media — ຜົນງານວິດີໂອ AI &amp; Motion</title>
+<meta name="description" content="ຄັງຜົນງານວິດີໂອ AI &amp; Motion ຈາກ Drop Media ພ້ອມວິດີໂອອະທິບາຍຂັ້ນຕອນການຜະລິດ 16:9 ແລະ ຜົນງານ 9 ຄລິບ ແຍກຕາມປະເພດວຽກ.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Drop Media — ຜົນງານວິດີໂອ AI">
-<meta property="og:description" content="ລວມຜົນງານວິດີໂອ AI 12 ຄລິບ ຄົບທັງແນວຕັ້ງ 9:16 ແລະ ແນວນອນ 16:9.">
+<meta property="og:title" content="Drop Media — ຜົນງານວິດີໂອ AI &amp; Motion">
+<meta property="og:description" content="ຄັງຜົນງານວິດີໂອ AI &amp; Motion 9 ຄລິບ ແຍກຕາມປະເພດວຽກ ພ້ອມວິດີໂອເບື້ອງຫຼັງຂັ້ນຕອນການຜະລິດຂອງ Drop Media.">
 <meta property="og:image" content="share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -37,26 +37,32 @@
 <main>
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap">
-      <p class="eyebrow">AI Video Portfolio · 12 ຜົນງານ</p>
-      <h1 class="hero__title" id="hero-h">ຜົນງານວິດີໂອ AI</h1>
-      <p class="hero__lead">ລວມຜົນງານວິດີໂອ 9:16 ແລະ 16:9 ທັງສາລະຄະດີ, ຄວາມຮູ້, Shorts ແລະ ເນື້ອເພງ.</p>
+      <p class="eyebrow">Drop Media · 9 ຜົນງານ</p>
+      <h1 class="hero__title" id="hero-h">ຜົນງານວິດີໂອ AI &amp; Motion</h1>
+      <p class="hero__lead">ເບິ່ງຂັ້ນຕອນການຜະລິດຂອງ Drop Media ແລະ ເລືອກຊົມຜົນງານແຍກຕາມປະເພດວຽກ.</p>
 
-      <div class="showreel" id="showreel">
+      <div
+        class="showreel"
+        id="showreel"
+        data-video="media/videos/drop-media-workflow.mp4"
+        data-poster="media/posters/workflow-hero.jpg"
+        data-label="ຂັ້ນຕອນການຜະລິດ Drop Media"
+      >
         <img
           class="showreel__cover"
-          src="media/posters/showreel-hero.jpg"
-          srcset="media/posters/showreel-hero-640.jpg 640w, media/posters/showreel-hero.jpg 1280w"
+          src="media/posters/workflow-hero.jpg"
+          srcset="media/posters/workflow-hero-640.jpg 640w, media/posters/workflow-hero.jpg 1280w"
           sizes="(max-width: 640px) 100vw, 960px"
           width="1280"
           height="720"
-          alt="ພາບຕົວຢ່າງ Showreel ລວມຜົນງານວິດີໂອ AI"
+          alt="ຂັ້ນຕອນການຜະລິດວິດີໂອ AI &amp; Motion ຂອງ Drop Media"
           fetchpriority="high"
         >
-        <button type="button" class="showreel__trigger" id="showreel-play" aria-label="ຫຼິ້ນ Showreel ລວມຜົນງານ 30 ວິນາທີ">
+        <button type="button" class="showreel__trigger" id="showreel-play" aria-label="ຫຼິ້ນວິດີໂອຂັ້ນຕອນການຜະລິດ Drop Media">
           <span class="play-disc" aria-hidden="true">
             <svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg>
           </span>
-          <span class="showreel__badge">Showreel ລວມຜົນງານ · 0:30</span>
+          <span class="showreel__badge">ຂັ້ນຕອນການຜະລິດ Drop Media · 0:41</span>
         </button>
       </div>
     </div>
@@ -66,168 +72,105 @@
     <div class="wrap">
       <div class="work__head">
         <h2 class="work__title" id="work-h">ຜົນງານທັງໝົດ</h2>
-        <div class="filters" role="group" aria-label="ເລືອກເບິ່ງຕາມຮູບແບບ">
-          <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">ທັງໝົດ <span class="filter-count">12</span></button>
-          <button type="button" class="filter-btn" data-filter="vertical" aria-pressed="false">ແນວຕັ້ງ 9:16 <span class="filter-count">8</span></button>
-          <button type="button" class="filter-btn" data-filter="widescreen" aria-pressed="false">ແນວນອນ 16:9 <span class="filter-count">4</span></button>
+        <div class="filters" role="group" aria-label="ເລືອກເບິ່ງຕາມປະເພດວຽກ">
+          <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">ທັງໝົດ <span class="filter-count">9</span></button>
+          <button type="button" class="filter-btn" data-filter="explainer" aria-pressed="false">ຄລິບອະທິບາຍຄວາມຮູ້ <span class="filter-count">4</span></button>
+          <button type="button" class="filter-btn" data-filter="lyric" aria-pressed="false">ຄລິບເນື້ອເພງ Motion <span class="filter-count">2</span></button>
+          <button type="button" class="filter-btn" data-filter="animation" aria-pressed="false">ແອນິເມຊັນ 2D &amp; 3D <span class="filter-count">3</span></button>
         </div>
       </div>
 
-      <div class="group" data-group="vertical">
+      <div class="group" data-group="explainer">
         <div class="group__head">
-          <h3 class="group__title">ຄລິບແນວຕັ້ງ 9:16</h3>
-          <span class="group__count">8 ຄລິບ</span>
+          <h3 class="group__title">ຄລິບອະທິບາຍຄວາມຮູ້</h3>
+          <span class="group__count">4 ຄລິບ</span>
         </div>
         <div class="grid grid--vertical">
-          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep02.mp4" data-poster="media/posters/cryptobro-ep02.jpg" data-title="Jeff Hyperliquid" data-tag="CryptoBro · EP02" data-aspect="9:16">
+          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep02.mp4" data-poster="media/posters/cryptobro-ep02.jpg" data-title="Jeff Hyperliquid" data-tag="ຄລິບອະທິບາຍຄວາມຮູ້ · 9:16" data-aspect="9:16" aria-label="ເບິ່ງຄລິບ: Jeff Hyperliquid">
             <span class="card__thumb">
-              <img src="media/posters/cryptobro-ep02.jpg" width="720" height="1280" alt="Jeff Hyperliquid — CryptoBro EP02">
+              <img src="media/posters/cryptobro-ep02.jpg" width="720" height="1280" alt="Jeff Hyperliquid — ຄລິບອະທິບາຍຄວາມຮູ້">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">1:38</span>
             </span>
-            <span class="card__meta">
-              <span class="card__title">Jeff Hyperliquid</span>
-              <span class="card__tag">CryptoBro · EP02</span>
-            </span>
           </button>
 
-          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep03.mp4" data-poster="media/posters/cryptobro-ep03.jpg" data-title="ຮອບລາຄາ Bitcoin" data-tag="CryptoBro · EP03" data-aspect="9:16">
+          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep03.mp4" data-poster="media/posters/cryptobro-ep03.jpg" data-title="ຮອບລາຄາ Bitcoin" data-tag="ຄລິບອະທິບາຍຄວາມຮູ້ · 9:16" data-aspect="9:16" aria-label="ເບິ່ງຄລິບ: ຮອບລາຄາ Bitcoin">
             <span class="card__thumb">
-              <img src="media/posters/cryptobro-ep03.jpg" width="720" height="1280" alt="ຮອບລາຄາ Bitcoin — CryptoBro EP03">
+              <img src="media/posters/cryptobro-ep03.jpg" width="720" height="1280" alt="ຮອບລາຄາ Bitcoin — ຄລິບອະທິບາຍຄວາມຮູ້">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">1:13</span>
             </span>
-            <span class="card__meta">
-              <span class="card__title">ຮອບລາຄາ Bitcoin</span>
-              <span class="card__tag">CryptoBro · EP03</span>
-            </span>
           </button>
 
-          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep04.mp4" data-poster="media/posters/cryptobro-ep04.jpg" data-title="AI Feedback Loop" data-tag="CryptoBro · EP04" data-aspect="9:16">
+          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep04.mp4" data-poster="media/posters/cryptobro-ep04.jpg" data-title="AI Feedback Loop" data-tag="ຄລິບອະທິບາຍຄວາມຮູ້ · 9:16" data-aspect="9:16" aria-label="ເບິ່ງຄລິບ: AI Feedback Loop">
             <span class="card__thumb">
-              <img src="media/posters/cryptobro-ep04.jpg" width="720" height="1280" alt="AI Feedback Loop — CryptoBro EP04">
+              <img src="media/posters/cryptobro-ep04.jpg" width="720" height="1280" alt="AI Feedback Loop — ຄລິບອະທິບາຍຄວາມຮູ້">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">1:01</span>
             </span>
-            <span class="card__meta">
-              <span class="card__title">AI Feedback Loop</span>
-              <span class="card__tag">CryptoBro · EP04</span>
-            </span>
           </button>
 
-          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep07.mp4" data-poster="media/posters/cryptobro-ep07.jpg" data-title="Tether USDT ເຮັດວຽກແນວໃດ" data-tag="CryptoBro · EP07" data-aspect="9:16">
+          <button type="button" class="card card--vertical" data-video="media/videos/cryptobro-ep07.mp4" data-poster="media/posters/cryptobro-ep07.jpg" data-title="Tether USDT ເຮັດວຽກແນວໃດ" data-tag="ຄລິບອະທິບາຍຄວາມຮູ້ · 9:16" data-aspect="9:16" aria-label="ເບິ່ງຄລິບ: Tether USDT ເຮັດວຽກແນວໃດ">
             <span class="card__thumb">
-              <img src="media/posters/cryptobro-ep07.jpg" width="720" height="1280" alt="Tether USDT ເຮັດວຽກແນວໃດ — CryptoBro EP07">
+              <img src="media/posters/cryptobro-ep07.jpg" width="720" height="1280" alt="Tether USDT ເຮັດວຽກແນວໃດ — ຄລິບອະທິບາຍຄວາມຮູ້">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">1:17</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">Tether USDT ເຮັດວຽກແນວໃດ</span>
-              <span class="card__tag">CryptoBro · EP07</span>
-            </span>
-          </button>
-
-          <button type="button" class="card card--vertical" data-video="media/videos/yt-arup-deepfake.mp4" data-poster="media/posters/yt-arup-deepfake.jpg" data-title="ຄະດີ Arup Deepfake 25M" data-tag="YouTube Shorts" data-aspect="9:16">
-            <span class="card__thumb">
-              <img src="media/posters/yt-arup-deepfake.jpg" width="720" height="1280" alt="ຄະດີ Arup Deepfake 25M — YouTube Shorts">
-              <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
-              <span class="card__duration">0:50</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">ຄະດີ Arup Deepfake 25M</span>
-              <span class="card__tag">YouTube Shorts</span>
-            </span>
-          </button>
-
-          <button type="button" class="card card--vertical" data-video="media/videos/mv-disconnected-dark.mp4" data-poster="media/posters/mv-disconnected-dark.jpg" data-title="Disconnected (Dark)" data-tag="ວິດີໂອເນື້ອເພງ" data-aspect="9:16">
-            <span class="card__thumb">
-              <img src="media/posters/mv-disconnected-dark.jpg" width="720" height="1280" alt="Disconnected Dark — ວິດີໂອເນື້ອເພງ">
-              <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
-              <span class="card__duration">0:30</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">Disconnected (Dark)</span>
-              <span class="card__tag">ວິດີໂອເນື້ອເພງ</span>
-            </span>
-          </button>
-
-          <button type="button" class="card card--vertical" data-video="media/videos/mv-disconnected-journal.mp4" data-poster="media/posters/mv-disconnected-journal.jpg" data-title="Disconnected (Journal)" data-tag="ວິດີໂອເນື້ອເພງ" data-aspect="9:16">
-            <span class="card__thumb">
-              <img src="media/posters/mv-disconnected-journal.jpg" width="720" height="1280" alt="Disconnected Journal — ວິດີໂອເນື້ອເພງ">
-              <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
-              <span class="card__duration">0:30</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">Disconnected (Journal)</span>
-              <span class="card__tag">ວິດີໂອເນື້ອເພງ</span>
-            </span>
-          </button>
-
-          <button type="button" class="card card--vertical" data-video="media/videos/mv-hai-pae-you.mp4" data-poster="media/posters/mv-hai-pae-you.jpg" data-title="Hai Pae You" data-tag="ວິດີໂອເນື້ອເພງ" data-aspect="9:16">
-            <span class="card__thumb">
-              <img src="media/posters/mv-hai-pae-you.jpg" width="720" height="1280" alt="Hai Pae You — ວິດີໂອເນື້ອເພງ">
-              <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
-              <span class="card__duration">0:22</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">Hai Pae You</span>
-              <span class="card__tag">ວິດີໂອເນື້ອເພງ</span>
             </span>
           </button>
         </div>
       </div>
 
-      <div class="group" data-group="widescreen">
+      <div class="group" data-group="lyric">
         <div class="group__head">
-          <h3 class="group__title">ວິດີໂອແນວນອນ 16:9</h3>
-          <span class="group__count">4 ຄລິບ</span>
+          <h3 class="group__title">ຄລິບເນື້ອເພງ Motion</h3>
+          <span class="group__count">2 ຄລິບ</span>
         </div>
-        <div class="grid grid--wide">
-          <button type="button" class="card card--wide" data-video="media/videos/ts-shiratori.mp4" data-poster="media/posters/ts-shiratori-960.jpg" data-title="Yoshie Shiratori — Cold Open" data-tag="TrueStory · ສາລະຄະດີ" data-aspect="16:9">
+        <div class="grid grid--vertical">
+          <button type="button" class="card card--vertical" data-video="media/videos/mv-disconnected-dark.mp4" data-poster="media/posters/mv-disconnected-dark.jpg" data-title="Disconnected (Dark)" data-tag="ຄລິບເນື້ອເພງ Motion · 9:16" data-aspect="9:16" aria-label="ເບິ່ງຄລິບ: Disconnected (Dark)">
             <span class="card__thumb">
-              <img src="media/posters/ts-shiratori-960.jpg" srcset="media/posters/ts-shiratori-640.jpg 640w, media/posters/ts-shiratori-960.jpg 960w" sizes="(max-width: 680px) 100vw, 570px" width="960" height="540" alt="Yoshie Shiratori — Cold Open">
+              <img src="media/posters/mv-disconnected-dark.jpg" width="720" height="1280" alt="Disconnected (Dark) — ຄລິບເນື້ອເພງ Motion">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
-              <span class="card__duration">1:22</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">Yoshie Shiratori — Cold Open</span>
-              <span class="card__tag">TrueStory · ສາລະຄະດີ</span>
+              <span class="card__duration">0:30</span>
             </span>
           </button>
 
-          <button type="button" class="card card--wide" data-video="media/videos/ts-airlines-2d.mp4" data-poster="media/posters/ts-airlines-2d-960.jpg" data-title="Airlines 2D Studio" data-tag="TrueStory · ແອນິເມຊັນ 2D" data-aspect="16:9">
+          <button type="button" class="card card--vertical" data-video="media/videos/mv-hai-pae-you.mp4" data-poster="media/posters/mv-hai-pae-you.jpg" data-title="Hai Pae You" data-tag="ຄລິບເນື້ອເພງ Motion · 9:16" data-aspect="9:16" aria-label="ເບິ່ງຄລິບ: Hai Pae You">
             <span class="card__thumb">
-              <img src="media/posters/ts-airlines-2d-960.jpg" srcset="media/posters/ts-airlines-2d-640.jpg 640w, media/posters/ts-airlines-2d-960.jpg 960w" sizes="(max-width: 680px) 100vw, 570px" width="960" height="540" alt="Airlines 2D Studio">
+              <img src="media/posters/mv-hai-pae-you.jpg" width="720" height="1280" alt="Hai Pae You — ຄລິບເນື້ອເພງ Motion">
+              <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
+              <span class="card__duration">0:22</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="group" data-group="animation">
+        <div class="group__head">
+          <h3 class="group__title">ແອນິເມຊັນ 2D &amp; 3D</h3>
+          <span class="group__count">3 ຄລິບ</span>
+        </div>
+        <div class="grid grid--wide">
+          <button type="button" class="card card--wide" data-video="media/videos/ts-airlines-2d.mp4" data-poster="media/posters/ts-airlines-2d-960.jpg" data-title="Airlines 2D Studio" data-tag="ແອນິເມຊັນ 2D &amp; 3D · 16:9" data-aspect="16:9" aria-label="ເບິ່ງຄລິບ: Airlines 2D Studio">
+            <span class="card__thumb">
+              <img src="media/posters/ts-airlines-2d-960.jpg" srcset="media/posters/ts-airlines-2d-640.jpg 640w, media/posters/ts-airlines-2d-960.jpg 960w" sizes="(max-width: 680px) 100vw, 370px" width="960" height="540" alt="Airlines 2D Studio — ແອນິເມຊັນ 2D">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">0:46</span>
             </span>
-            <span class="card__meta">
-              <span class="card__title">Airlines 2D Studio</span>
-              <span class="card__tag">TrueStory · ແອນິເມຊັນ 2D</span>
-            </span>
           </button>
 
-          <button type="button" class="card card--wide" data-video="media/videos/ts-airlines-full.mp4" data-poster="media/posters/ts-airlines-full-960.jpg" data-title="ເປັນຫຍັງສາຍການບິນຈຶ່ງກຳໄລໜ້ອຍ" data-tag="Money Logic · ຕອນເຕັມ" data-aspect="16:9">
+          <button type="button" class="card card--wide" data-video="media/videos/ts-airlines-full.mp4" data-poster="media/posters/ts-airlines-full-960.jpg" data-title="ເປັນຫຍັງສາຍການບິນຈຶ່ງກຳໄລໜ້ອຍ" data-tag="ແອນິເມຊັນ 2D &amp; 3D · 16:9" data-aspect="16:9" aria-label="ເບິ່ງຄລິບ: ເປັນຫຍັງສາຍການບິນຈຶ່ງກຳໄລໜ້ອຍ">
             <span class="card__thumb">
-              <img src="media/posters/ts-airlines-full-960.jpg" srcset="media/posters/ts-airlines-full-640.jpg 640w, media/posters/ts-airlines-full-960.jpg 960w" sizes="(max-width: 680px) 100vw, 570px" width="960" height="540" alt="ເປັນຫຍັງສາຍການບິນຈຶ່ງກຳໄລໜ້ອຍ — Money Logic">
+              <img src="media/posters/ts-airlines-full-960.jpg" srcset="media/posters/ts-airlines-full-640.jpg 640w, media/posters/ts-airlines-full-960.jpg 960w" sizes="(max-width: 680px) 100vw, 370px" width="960" height="540" alt="ເປັນຫຍັງສາຍການບິນຈຶ່ງກຳໄລໜ້ອຍ — ແອນິເມຊັນ 2D">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">8:31</span>
             </span>
-            <span class="card__meta">
-              <span class="card__title">ເປັນຫຍັງສາຍການບິນຈຶ່ງກຳໄລໜ້ອຍ</span>
-              <span class="card__tag">Money Logic · ຕອນເຕັມ</span>
-            </span>
           </button>
 
-          <button type="button" class="card card--wide" data-video="media/videos/ts-cave-pilot.mp4" data-poster="media/posters/ts-cave-pilot-960.jpg" data-title="Cave Survival 3D Pilot" data-tag="TrueStory · 3D ເລົ່າເລື່ອງ" data-aspect="16:9">
+          <button type="button" class="card card--wide" data-video="media/videos/ts-cave-pilot.mp4" data-poster="media/posters/ts-cave-pilot-960.jpg" data-title="Cave Survival 3D Pilot" data-tag="ແອນິເມຊັນ 2D &amp; 3D · 16:9" data-aspect="16:9" aria-label="ເບິ່ງຄລິບ: Cave Survival 3D Pilot">
             <span class="card__thumb">
-              <img src="media/posters/ts-cave-pilot-960.jpg" srcset="media/posters/ts-cave-pilot-640.jpg 640w, media/posters/ts-cave-pilot-960.jpg 960w" sizes="(max-width: 680px) 100vw, 570px" width="960" height="540" alt="Cave Survival 3D Pilot">
+              <img src="media/posters/ts-cave-pilot-960.jpg" srcset="media/posters/ts-cave-pilot-640.jpg 640w, media/posters/ts-cave-pilot-960.jpg 960w" sizes="(max-width: 680px) 100vw, 370px" width="960" height="540" alt="Cave Survival 3D Pilot — ແອນິເມຊັນ 3D">
               <span class="card__play" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg></span>
               <span class="card__duration">0:32</span>
-            </span>
-            <span class="card__meta">
-              <span class="card__title">Cave Survival 3D Pilot</span>
-              <span class="card__tag">TrueStory · 3D ເລົ່າເລື່ອງ</span>
             </span>
           </button>
         </div>
@@ -278,7 +221,7 @@
     </div>
     <div class="modal__nav">
       <button type="button" class="modal__step" id="modal-prev" aria-label="ຄລິບກ່ອນໜ້າ">← ກ່ອນໜ້າ</button>
-      <span class="modal__counter" id="modal-counter">1 / 12</span>
+      <span class="modal__counter" id="modal-counter">1 / 9</span>
       <button type="button" class="modal__step" id="modal-next" aria-label="ຄລິບຕໍ່ໄປ">ຕໍ່ໄປ →</button>
     </div>
   </div>
