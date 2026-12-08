@@ -4,14 +4,18 @@
   const showreelBadge = showreel ? showreel.querySelector('.showreel__badge') : null;
   const filterBtns = Array.from(document.querySelectorAll('.filter-btn[data-filter]'));
   const groups = Array.from(document.querySelectorAll('[data-group]'));
-  const srVideoSrc = (showreel && showreel.dataset.video) || 'media/videos/drop-media-workflow.mp4';
-  const srPosterSrc = (showreel && showreel.dataset.poster) || 'media/posters/workflow-hero.jpg';
-  const srLabel = (showreel && showreel.dataset.label) || 'ຂັ້ນຕອນການຜະລິດ Drop Media';
-  const cards = Array.from(document.querySelectorAll('.card[data-video]'));
+  const srVideoSrc = (showreel && showreel.dataset.video) || 'media/videos/drop-media-studio-v2.mp4';
+  const srPosterSrc = (showreel && showreel.dataset.poster) || 'media/posters/studio-v2-hero.jpg';
+  const srLabel = (showreel && showreel.dataset.label) || 'ເບື້ອງຫຼັງການສ້າງງານ Drop Media';
+
+  const videoCards = Array.from(document.querySelectorAll('.card[data-video]'));
+  const photoCards = Array.from(document.querySelectorAll('.card--photo[data-slides]'));
+  const allCards = Array.from(document.querySelectorAll('.card[data-video], .card--photo[data-slides]'));
 
   const modal = document.getElementById('video-modal');
   const modalStage = document.getElementById('modal-stage');
   const modalVideo = document.getElementById('modal-video');
+  const modalImage = document.getElementById('modal-image');
   const modalTitle = document.getElementById('modal-title');
   const modalTag = document.getElementById('modal-tag');
   const modalCounter = document.getElementById('modal-counter');
@@ -22,11 +26,34 @@
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let activeCards = cards;
-  let activeIndex = 0;
+  const SLIDE_INTERVAL_MS = 2600;
+  const MODAL_SLIDE_INTERVAL_MS = 3200;
+
+  let activeVideoCards = videoCards;
+  let activeVideoIndex = 0;
+  let modalMode = 'video';
+  let activeSlides = [];
+  let activeSlideIndex = 0;
+  let modalSlideTimer = null;
   let lastTrigger = null;
 
-  /* ---- Smart Single-Active Preview Engine ---- */
+  /* ---- Image Preload Cache ---- */
+  const preloaded = new Set();
+  const preloadImage = (url) => {
+    if (!url) return Promise.resolve();
+    if (preloaded.has(url)) return Promise.resolve();
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        preloaded.add(url);
+        resolve();
+      };
+      img.onerror = resolve;
+      img.src = url;
+    });
+  };
+
+  /* ---- Smart Single-Active Video Preview Engine ---- */
   let previewCard = null;
   let previewVideo = null;
   let previewTimer = null;
@@ -196,6 +223,236 @@
     if (srVideo && !srVideo.paused) srVideo.pause();
   };
 
+  /* ---- Zero-Click Auto-Sliding Photo Carousel Cards ---- */
+  const visiblePhotoCards = new Set();
+
+  const updatePhotoBars = (card, activeIdx, animateBar) => {
+    const bars = card._bars;
+    if (!bars || !bars.length) return;
+    bars.forEach((bar, i) => {
+      bar.classList.remove('is-done', 'is-active');
+      const fill = bar.firstElementChild;
+      if (i < activeIdx) {
+        bar.classList.add('is-done');
+      } else if (i === activeIdx && animateBar) {
+        if (fill) {
+          fill.style.transition = 'none';
+          fill.style.width = '0%';
+          void fill.offsetWidth;
+          fill.style.transition = '';
+          fill.style.width = '';
+        }
+        bar.classList.add('is-active');
+      }
+    });
+  };
+
+  const setPhotoCardSlide = async (card, nextIdx, animate = true) => {
+    const slides = card._slides;
+    if (!slides || !slides.length || card._isTransitioning) return;
+    const targetIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
+    const targetUrl = slides[targetIdx];
+
+    await preloadImage(targetUrl);
+    if (!visiblePhotoCards.has(card) && animate) return;
+
+    const layers = card._layers;
+    if (!layers || layers.length < 2) return;
+    const outgoing = layers.find((el) => el.classList.contains('is-current')) || layers[0];
+    const incoming = layers.find((el) => el !== outgoing) || layers[1];
+
+    card._slideIndex = targetIdx;
+    if (card._counter) {
+      card._counter.textContent = `${targetIdx + 1} / ${slides.length}`;
+    }
+    updatePhotoBars(card, targetIdx, !reduceMotion);
+
+    if (targetUrl !== incoming.getAttribute('src')) {
+      incoming.src = targetUrl;
+    }
+
+    if (!animate || reduceMotion) {
+      outgoing.classList.remove('is-current');
+      outgoing.style.opacity = '0';
+      incoming.style.transition = 'none';
+      incoming.style.transform = 'translate3d(0, 0, 0)';
+      incoming.style.opacity = '1';
+      incoming.style.zIndex = '2';
+      incoming.classList.add('is-current');
+    } else {
+      card._isTransitioning = true;
+      incoming.style.transition = 'none';
+      incoming.style.transform = 'translate3d(100%, 0, 0)';
+      incoming.style.opacity = '1';
+      incoming.style.zIndex = '3';
+      void incoming.offsetWidth;
+
+      outgoing.style.zIndex = '2';
+      outgoing.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
+      outgoing.style.transform = 'translate3d(-24%, 0, 0)';
+      outgoing.style.opacity = '1';
+
+      incoming.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
+      incoming.style.transform = 'translate3d(0, 0, 0)';
+      incoming.style.opacity = '1';
+
+      outgoing.classList.remove('is-current');
+      incoming.classList.add('is-current');
+
+      setTimeout(() => {
+        if (!outgoing.classList.contains('is-current')) {
+          outgoing.style.transition = 'none';
+          outgoing.style.opacity = '0';
+          outgoing.style.transform = 'translate3d(0, 0, 0)';
+          outgoing.style.zIndex = '1';
+        }
+        incoming.style.zIndex = '2';
+        card._isTransitioning = false;
+      }, 540);
+    }
+
+    // Quietly preload next slide in sequence
+    const afterUrl = slides[(targetIdx + 1) % slides.length];
+    preloadImage(afterUrl);
+  };
+
+  const stopPhotoCardAuto = (card) => {
+    if (card._slideTimer) {
+      clearTimeout(card._slideTimer);
+      card._slideTimer = null;
+    }
+  };
+
+  const schedulePhotoCardAuto = (card, delayMs = SLIDE_INTERVAL_MS) => {
+    stopPhotoCardAuto(card);
+    if (reduceMotion || document.hidden || !modal.hidden) return;
+    const group = card.closest('[data-group]');
+    if (group && group.hidden) return;
+    if (!visiblePhotoCards.has(card)) return;
+    if (!card._slides || card._slides.length < 2) return;
+
+    card._slideTimer = setTimeout(async () => {
+      if (!visiblePhotoCards.has(card) || document.hidden || !modal.hidden) return;
+      const g = card.closest('[data-group]');
+      if (g && g.hidden) return;
+      await setPhotoCardSlide(card, card._slideIndex + 1, true);
+      schedulePhotoCardAuto(card, SLIDE_INTERVAL_MS);
+    }, delayMs);
+  };
+
+  const pauseAllPhotoAuto = () => {
+    photoCards.forEach((card) => stopPhotoCardAuto(card));
+  };
+
+  const resumeVisiblePhotoAuto = () => {
+    if (reduceMotion || document.hidden || !modal.hidden) return;
+    photoCards.forEach((card, idx) => {
+      const group = card.closest('[data-group]');
+      if (visiblePhotoCards.has(card) && (!group || !group.hidden)) {
+        updatePhotoBars(card, card._slideIndex, true);
+        schedulePhotoCardAuto(card, 1900 + (idx % 4) * 520);
+      }
+    });
+  };
+
+  photoCards.forEach((card, idx) => {
+    const slides = (card.dataset.slides || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!slides.length) return;
+
+    card._slides = slides;
+    card._slideIndex = 0;
+    card.style.setProperty('--slide-interval', `${SLIDE_INTERVAL_MS}ms`);
+
+    const thumb = card.querySelector('.card__thumb');
+    if (!thumb) return;
+
+    const layers = Array.from(thumb.querySelectorAll('img.card__slide'));
+    if (layers.length === 1) {
+      const second = document.createElement('img');
+      second.className = 'card__slide';
+      second.alt = '';
+      second.setAttribute('aria-hidden', 'true');
+      second.loading = 'eager';
+      thumb.insertBefore(second, layers[0].nextSibling);
+      layers.push(second);
+    }
+    card._layers = layers;
+    card._counter = thumb.querySelector('.card__duration');
+
+    if (card._counter) {
+      card._counter.textContent = `1 / ${slides.length}`;
+    }
+
+    // Add top hairline progress segments
+    let barsWrap = thumb.querySelector('.card__bars');
+    if (!barsWrap) {
+      barsWrap = document.createElement('span');
+      barsWrap.className = 'card__bars';
+      barsWrap.setAttribute('aria-hidden', 'true');
+      slides.forEach(() => {
+        const b = document.createElement('span');
+        b.className = 'card__bar';
+        const f = document.createElement('span');
+        f.className = 'card__bar-fill';
+        b.appendChild(f);
+        barsWrap.appendChild(b);
+      });
+      thumb.appendChild(barsWrap);
+    }
+    card._bars = Array.from(barsWrap.querySelectorAll('.card__bar'));
+    updatePhotoBars(card, 0, false);
+
+    // Preload slide 2 right away when idle/observer triggers
+    card._staggerDelay = 1750 + (idx % 4) * 520;
+  });
+
+  if (photoCards.length && 'IntersectionObserver' in window) {
+    const photoPreloadIO = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.target._slides) {
+            entry.target._slides.slice(0, 3).forEach(preloadImage);
+            photoPreloadIO.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '320px 0px' }
+    );
+
+    const photoActiveIO = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const card = entry.target;
+          if (entry.isIntersecting) {
+            visiblePhotoCards.add(card);
+            if (!reduceMotion && modal.hidden && !document.hidden) {
+              updatePhotoBars(card, card._slideIndex, true);
+              schedulePhotoCardAuto(card, card._staggerDelay || SLIDE_INTERVAL_MS);
+            }
+          } else {
+            visiblePhotoCards.delete(card);
+            stopPhotoCardAuto(card);
+            updatePhotoBars(card, card._slideIndex, false);
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
+
+    photoCards.forEach((card) => {
+      photoPreloadIO.observe(card);
+      photoActiveIO.observe(card);
+    });
+  } else if (photoCards.length) {
+    photoCards.forEach((card) => {
+      visiblePhotoCards.add(card);
+      schedulePhotoCardAuto(card, card._staggerDelay || SLIDE_INTERVAL_MS);
+    });
+  }
+
   /* ---- Showreel Click & Hover ---- */
   if (showreel && showreelPlay) {
     if (canHover && !reduceMotion) {
@@ -226,9 +483,9 @@
     });
   }
 
-  /* ---- Card Hover (Desktop) & Scroll-in-View Preview (Mobile/Touch) ---- */
+  /* ---- Video Card Hover (Desktop) & Scroll-in-View Preview (Mobile/Touch) ---- */
   if (canHover) {
-    cards.forEach((card) => {
+    videoCards.forEach((card) => {
       card.addEventListener('pointerenter', (e) => {
         if (e.pointerType === 'touch') return;
         if (previewTimer) clearTimeout(previewTimer);
@@ -302,7 +559,7 @@
       { threshold: [0.35, 0.65] }
     );
 
-    cards.forEach((card) => io.observe(card));
+    videoCards.forEach((card) => io.observe(card));
     window.addEventListener('scroll', schedulePick, { passive: true });
   }
 
@@ -320,25 +577,75 @@
       groups.forEach((group) => {
         group.hidden = target !== 'all' && group.dataset.group !== target;
       });
+
+      if (target === 'all' || target === 'photo') {
+        resumeVisiblePhotoAuto();
+      } else {
+        pauseAllPhotoAuto();
+      }
     });
   });
 
-  /* ---- Lightbox Video Modal ---- */
-  const getVisibleCards = () =>
-    cards.filter((card) => {
+  /* ---- Unified Lightbox Modal (Video + Multi-Slide Photo Carousel) ---- */
+  const stopModalSlideTimer = () => {
+    if (modalSlideTimer) {
+      clearTimeout(modalSlideTimer);
+      modalSlideTimer = null;
+    }
+  };
+
+  const scheduleModalSlideAuto = () => {
+    stopModalSlideTimer();
+    if (modal.hidden || modalMode !== 'photo' || reduceMotion || activeSlides.length < 2) return;
+    modalSlideTimer = setTimeout(() => {
+      if (!modal.hidden && modalMode === 'photo') {
+        showModalSlide(activeSlideIndex + 1, true);
+      }
+    }, MODAL_SLIDE_INTERVAL_MS);
+  };
+
+  const showModalSlide = (index, continueAuto = false) => {
+    if (!activeSlides.length) return;
+    activeSlideIndex = ((index % activeSlides.length) + activeSlides.length) % activeSlides.length;
+    const url = activeSlides[activeSlideIndex];
+    if (modalImage) {
+      modalImage.src = url;
+      modalImage.alt = `${modalTitle.textContent || 'Drop Media'} — ຮູບທີ ${activeSlideIndex + 1}`;
+    }
+    modalCounter.textContent = `${activeSlideIndex + 1} / ${activeSlides.length}`;
+    preloadImage(activeSlides[(activeSlideIndex + 1) % activeSlides.length]);
+    if (continueAuto) {
+      scheduleModalSlideAuto();
+    } else {
+      stopModalSlideTimer();
+    }
+  };
+
+  const getVisibleVideoCards = () =>
+    videoCards.filter((card) => {
       const group = card.closest('[data-group]');
       return !group || !group.hidden;
     });
 
-  const loadModalItem = (index) => {
-    if (!activeCards.length) return;
-    activeIndex = (index + activeCards.length) % activeCards.length;
-    const card = activeCards[activeIndex];
+  const loadModalVideo = (index) => {
+    if (!activeVideoCards.length) return;
+    activeVideoIndex = (index + activeVideoCards.length) % activeVideoCards.length;
+    const card = activeVideoCards[activeVideoIndex];
+
+    modalMode = 'video';
+    stopModalSlideTimer();
+    if (modalImage) {
+      modalImage.hidden = true;
+      modalImage.removeAttribute('src');
+    }
+    modalVideo.hidden = false;
 
     modalStage.dataset.aspect = card.dataset.aspect || '16:9';
     modalTitle.textContent = card.dataset.title || '';
     modalTag.textContent = card.dataset.tag || '';
-    modalCounter.textContent = `${activeIndex + 1} / ${activeCards.length}`;
+    modalCounter.textContent = `${activeVideoIndex + 1} / ${activeVideoCards.length}`;
+    modalPrev.setAttribute('aria-label', 'ຄລິບກ່ອນໜ້າ');
+    modalNext.setAttribute('aria-label', 'ຄລິບຕໍ່ໄປ');
 
     modalVideo.pause();
     modalVideo.poster = card.dataset.poster || '';
@@ -350,36 +657,76 @@
   const openModal = (card) => {
     stopCardPreview();
     pauseShowreel();
+    pauseAllPhotoAuto();
     lastTrigger = card;
-    activeCards = getVisibleCards();
-    const idx = activeCards.indexOf(card);
     modal.hidden = false;
     document.body.style.overflow = 'hidden';
-    loadModalItem(idx >= 0 ? idx : 0);
+
+    if (card._slides && card._slides.length) {
+      modalMode = 'photo';
+      activeSlides = card._slides;
+      modalVideo.pause();
+      modalVideo.removeAttribute('src');
+      modalVideo.removeAttribute('poster');
+      modalVideo.load();
+      modalVideo.hidden = true;
+
+      if (modalImage) modalImage.hidden = false;
+      modalStage.dataset.aspect = card.dataset.aspect || '4:5';
+      modalTitle.textContent = card.dataset.title || '';
+      modalTag.textContent = card.dataset.tag || 'ໂພສຮູບ & ສະໄລ້ · 4:5';
+      modalPrev.setAttribute('aria-label', 'ຮູບກ່ອນໜ້າ');
+      modalNext.setAttribute('aria-label', 'ຮູບຕໍ່ໄປ');
+
+      showModalSlide(card._slideIndex || 0, true);
+    } else {
+      activeVideoCards = getVisibleVideoCards();
+      const idx = activeVideoCards.indexOf(card);
+      loadModalVideo(idx >= 0 ? idx : 0);
+    }
     modalClose.focus();
   };
 
   const closeModal = () => {
     if (modal.hidden) return;
+    stopModalSlideTimer();
     modalVideo.pause();
     modalVideo.removeAttribute('src');
     modalVideo.removeAttribute('poster');
     modalVideo.load();
+    modalVideo.hidden = false;
+    if (modalImage) {
+      modalImage.hidden = true;
+      modalImage.removeAttribute('src');
+    }
     modal.hidden = true;
     document.body.style.overflow = '';
+    resumeVisiblePhotoAuto();
     if (lastTrigger && typeof lastTrigger.focus === 'function') {
       lastTrigger.focus();
     }
     lastTrigger = null;
   };
 
-  cards.forEach((card) => {
+  allCards.forEach((card) => {
     card.addEventListener('click', () => openModal(card));
   });
 
   modalClose.addEventListener('click', closeModal);
-  modalPrev.addEventListener('click', () => loadModalItem(activeIndex - 1));
-  modalNext.addEventListener('click', () => loadModalItem(activeIndex + 1));
+  modalPrev.addEventListener('click', () => {
+    if (modalMode === 'photo') {
+      showModalSlide(activeSlideIndex - 1, false);
+    } else {
+      loadModalVideo(activeVideoIndex - 1);
+    }
+  });
+  modalNext.addEventListener('click', () => {
+    if (modalMode === 'photo') {
+      showModalSlide(activeSlideIndex + 1, false);
+    } else {
+      loadModalVideo(activeVideoIndex + 1);
+    }
+  });
 
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
@@ -392,10 +739,12 @@
       closeModal();
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      loadModalItem(activeIndex - 1);
+      if (modalMode === 'photo') showModalSlide(activeSlideIndex - 1, false);
+      else loadModalVideo(activeVideoIndex - 1);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      loadModalItem(activeIndex + 1);
+      if (modalMode === 'photo') showModalSlide(activeSlideIndex + 1, false);
+      else loadModalVideo(activeVideoIndex + 1);
     }
   });
 
@@ -403,6 +752,9 @@
     if (document.hidden) {
       stopCardPreview();
       stopShowreelPreview();
+      pauseAllPhotoAuto();
+    } else if (modal.hidden) {
+      resumeVisiblePhotoAuto();
     }
   });
 })();

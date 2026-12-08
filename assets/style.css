@@ -457,6 +457,14 @@ h1, h2, h3, p {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.grid--vertical-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid--photo {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .grid--wide {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -487,6 +495,10 @@ h1, h2, h3, p {
   aspect-ratio: 9 / 16;
 }
 
+.card--photo .card__thumb {
+  aspect-ratio: 4 / 5;
+}
+
 .card--wide .card__thumb {
   aspect-ratio: 16 / 9;
 }
@@ -496,6 +508,64 @@ h1, h2, h3, p {
   height: 100%;
   object-fit: cover;
   transition: transform 320ms var(--ease);
+}
+
+.card__slide,
+.card--photo .card__slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  transition: none;
+  will-change: transform, opacity;
+}
+
+.card--photo .card__slide.is-current {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  z-index: 2;
+}
+
+.card__bars {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  gap: 5px;
+  padding: 0;
+  pointer-events: none;
+}
+
+.card__bar {
+  flex: 1;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.card__bar-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.card__bar.is-done .card__bar-fill {
+  width: 100%;
+}
+
+.card__bar.is-active .card__bar-fill {
+  width: 100%;
+  transition: width var(--slide-interval, 2600ms) linear;
 }
 
 .card__video {
@@ -546,8 +616,12 @@ h1, h2, h3, p {
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
-.card:hover .card__thumb img {
+.card:not(.card--photo):hover .card__thumb img {
   transform: scale(1.03);
+}
+
+.card--photo:hover .card__thumb {
+  transform: translateY(-2px);
 }
 
 .card:hover .card__play {
@@ -783,13 +857,20 @@ h1, h2, h3, p {
   aspect-ratio: 9 / 16;
 }
 
+.modal__stage[data-aspect="4:5"] {
+  height: min(74vh, 700px, calc((100vw - 32px) * 5 / 4));
+  height: min(74dvh, 700px, calc((100vw - 32px) * 5 / 4));
+  aspect-ratio: 4 / 5;
+}
+
 .modal__stage[data-aspect="16:9"] {
   width: min(920px, calc(100vw - 32px), calc(72vh * 16 / 9));
   width: min(920px, calc(100vw - 32px), calc(72dvh * 16 / 9));
   aspect-ratio: 16 / 9;
 }
 
-.modal__stage video {
+.modal__stage video,
+.modal__image {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -832,6 +913,10 @@ h1, h2, h3, p {
 @media (max-width: 960px) {
   .grid--vertical {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .grid--photo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .grid--wide {
@@ -884,7 +969,9 @@ h1, h2, h3, p {
     margin-bottom: 20px;
   }
 
-  .grid--vertical {
+  .grid--vertical,
+  .grid--vertical-3,
+  .grid--photo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
   }
