@@ -1,4 +1,9 @@
 (() => {
+  if (!window.location.hash) {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+  }
+
   const showreel = document.getElementById('showreel');
   const showreelVideo = document.getElementById('showreel-video');
   const showreelSound = document.getElementById('showreel-sound');
@@ -391,15 +396,31 @@
   /* ---- Hero Showreel Smart Auto-Unmute & Mute/Pause on Scroll ---- */
   if (showreel && showreelVideo) {
     let soundUnlocked = false;
+    let hasLeftHero = false;
+
+    const removeUnlockListeners = () => {
+      document.removeEventListener('pointerdown', onFirstInteraction, true);
+      document.removeEventListener('click', onFirstInteraction, true);
+      document.removeEventListener('touchend', onFirstInteraction, true);
+      document.removeEventListener('keydown', onFirstInteraction, true);
+    };
 
     const unmuteShowreel = () => {
       stopCardPreview();
-      soundUnlocked = true;
       showreelVideo.muted = false;
       showreelVideo.defaultMuted = false;
       showreelVideo.controls = true;
       showreel.classList.add('is-unmuted');
-      showreelVideo.play().catch(() => {});
+      const p = showreelVideo.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          soundUnlocked = true;
+          removeUnlockListeners();
+        }).catch(() => {});
+      } else {
+        soundUnlocked = true;
+        removeUnlockListeners();
+      }
     };
 
     showreelVideo.addEventListener('timeupdate', () => {
@@ -423,14 +444,11 @@
       }
     });
 
-    const onFirstInteraction = (e) => {
+    function onFirstInteraction(e) {
       if (soundUnlocked || !showreelInView || !modal.hidden || reduceMotion) return;
       if (e.target && e.target.closest && e.target.closest('.card, #video-modal, a')) return;
       unmuteShowreel();
-      document.removeEventListener('click', onFirstInteraction, true);
-      document.removeEventListener('touchend', onFirstInteraction, true);
-      document.removeEventListener('keydown', onFirstInteraction, true);
-    };
+    }
 
     if (!reduceMotion) {
       // Try unmuted autoplay first; if blocked by browser policy, fall back seamlessly to muted autoplay
@@ -446,6 +464,7 @@
         showreelVideo.controls = false;
         showreel.classList.remove('is-unmuted');
         showreelVideo.play().catch(() => {});
+        document.addEventListener('pointerdown', onFirstInteraction, true);
         document.addEventListener('click', onFirstInteraction, true);
         document.addEventListener('touchend', onFirstInteraction, true);
         document.addEventListener('keydown', onFirstInteraction, true);
@@ -460,8 +479,9 @@
           entries.forEach((entry) => {
             showreelInView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
             if (!showreelInView) {
+              hasLeftHero = true;
               pauseShowreel();
-            } else {
+            } else if (hasLeftHero) {
               resumeShowreelMuted();
             }
           });
