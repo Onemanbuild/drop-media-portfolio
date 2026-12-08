@@ -48,21 +48,28 @@
         data-poster="media/posters/studio-v2-hero.jpg"
         data-label="ເບື້ອງຫຼັງການສ້າງງານ Drop Media"
       >
-        <img
-          class="showreel__cover"
-          src="media/posters/studio-v2-hero.jpg"
-          srcset="media/posters/studio-v2-hero-640.jpg 640w, media/posters/studio-v2-hero.jpg 1280w"
-          sizes="(max-width: 640px) 100vw, 960px"
-          width="1280"
-          height="720"
-          alt="ເບື້ອງຫຼັງການສ້າງງານວິດີໂອ ແລະ ໂພສຮູບ ຂອງ Drop Media"
-          fetchpriority="high"
-        >
-        <button type="button" class="showreel__trigger" id="showreel-play" aria-label="ຫຼິ້ນວິດີໂອເບື້ອງຫຼັງການສ້າງງານ Drop Media">
-          <span class="play-disc" aria-hidden="true">
-            <svg viewBox="0 0 18 18"><path d="M5 3.1v11.8c0 .7.8 1.2 1.4.8l9.5-5.9a.9.9 0 0 0 0-1.6L6.4 2.3A.9.9 0 0 0 5 3.1Z" fill="currentColor"/></svg>
-          </span>
-          <span class="showreel__badge">ເບື້ອງຫຼັງການສ້າງງານ Drop Media · 0:33</span>
+        <video
+          class="showreel__video"
+          id="showreel-video"
+          src="media/videos/drop-media-studio-v2.mp4"
+          poster="media/posters/studio-v2-hero.jpg"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+          aria-label="ເບື້ອງຫຼັງການສ້າງງານ Drop Media"
+        ></video>
+        <span class="showreel__progress" aria-hidden="true">
+          <span class="showreel__progress-fill" id="showreel-progress-fill"></span>
+        </span>
+        <button type="button" class="showreel__sound" id="showreel-sound" aria-label="ເປີດສຽງວິດີໂອ">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+          <span>ກົດເພື່ອເປີດສຽງ · 0:33</span>
         </button>
       </div>
     </div>

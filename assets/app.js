@@ -1,12 +1,10 @@
 (() => {
   const showreel = document.getElementById('showreel');
-  const showreelPlay = document.getElementById('showreel-play');
-  const showreelBadge = showreel ? showreel.querySelector('.showreel__badge') : null;
+  const showreelVideo = document.getElementById('showreel-video');
+  const showreelSound = document.getElementById('showreel-sound');
+  const srProgressFill = document.getElementById('showreel-progress-fill');
   const filterBtns = Array.from(document.querySelectorAll('.filter-btn[data-filter]'));
   const groups = Array.from(document.querySelectorAll('[data-group]'));
-  const srVideoSrc = (showreel && showreel.dataset.video) || 'media/videos/drop-media-studio-v2.mp4';
-  const srPosterSrc = (showreel && showreel.dataset.poster) || 'media/posters/studio-v2-hero.jpg';
-  const srLabel = (showreel && showreel.dataset.label) || 'ເບື້ອງຫຼັງການສ້າງງານ Drop Media';
 
   const videoCards = Array.from(document.querySelectorAll('.card[data-video]'));
   const photoCards = Array.from(document.querySelectorAll('.card--photo[data-slides]'));
@@ -57,11 +55,7 @@
   let previewCard = null;
   let previewVideo = null;
   let previewTimer = null;
-
-  let srPreviewVideo = null;
-  let srPreviewTimer = null;
-  let srProgressFill = null;
-  const srDefaultLabel = showreelBadge ? showreelBadge.textContent : '';
+  let showreelInView = true;
 
   const ensureCardChrome = (card) => {
     const thumb = card.querySelector('.card__thumb');
@@ -112,7 +106,6 @@
     if (group && group.hidden) return;
     if (previewCard === card && previewVideo) return;
 
-    stopShowreelPreview();
     stopCardPreview();
 
     const chrome = ensureCardChrome(card);
@@ -147,80 +140,22 @@
     v.play().catch(() => {});
   };
 
-  const stopShowreelPreview = () => {
-    if (srPreviewTimer) {
-      clearTimeout(srPreviewTimer);
-      srPreviewTimer = null;
-    }
-    if (srPreviewVideo) {
-      srPreviewVideo.pause();
-      srPreviewVideo.removeAttribute('src');
-      srPreviewVideo.load();
-      srPreviewVideo.remove();
-      srPreviewVideo = null;
-    }
-    if (showreel) {
-      showreel.classList.remove('is-previewing');
-    }
-    if (srProgressFill) {
-      srProgressFill.style.width = '0%';
-    }
-    if (showreelBadge && srDefaultLabel) {
-      showreelBadge.textContent = srDefaultLabel;
-    }
-  };
-
-  const startShowreelPreview = () => {
-    if (!showreel || showreel.classList.contains('is-playing') || !modal.hidden) return;
-    if (srPreviewVideo) return;
-
-    stopCardPreview();
-
-    if (!srProgressFill) {
-      const bar = document.createElement('span');
-      bar.className = 'showreel__progress';
-      bar.setAttribute('aria-hidden', 'true');
-      srProgressFill = document.createElement('span');
-      srProgressFill.className = 'showreel__progress-fill';
-      bar.appendChild(srProgressFill);
-      showreel.appendChild(bar);
-    }
-
-    const v = document.createElement('video');
-    v.className = 'showreel__preview';
-    v.src = srVideoSrc;
-    v.muted = true;
-    v.defaultMuted = true;
-    v.loop = true;
-    v.playsInline = true;
-    v.preload = 'auto';
-    v.setAttribute('aria-hidden', 'true');
-
-    v.addEventListener('playing', () => {
-      if (srPreviewVideo === v) {
-        showreel.classList.add('is-previewing');
-        if (showreelBadge) {
-          showreelBadge.textContent = 'ກຳລັງພຣີວິວ · ກົດເພື່ອເປີດສຽງ';
-        }
-      }
-    });
-
-    v.addEventListener('timeupdate', () => {
-      if (srPreviewVideo === v && srProgressFill && v.duration && Number.isFinite(v.duration)) {
-        const pct = Math.min(100, (v.currentTime / v.duration) * 100);
-        srProgressFill.style.width = `${pct.toFixed(1)}%`;
-      }
-    });
-
-    srPreviewVideo = v;
-    showreel.appendChild(v);
-    v.play().catch(() => {});
-  };
-
   const pauseShowreel = () => {
-    stopShowreelPreview();
-    const srVideo = showreel && showreel.querySelector('video.showreel__video');
-    if (srVideo && !srVideo.paused) srVideo.pause();
+    if (!showreelVideo) return;
+    if (!showreelVideo.paused) showreelVideo.pause();
+    showreelVideo.muted = true;
+    showreelVideo.defaultMuted = true;
+    showreelVideo.controls = false;
+    if (showreel) showreel.classList.remove('is-unmuted');
+  };
+
+  const resumeShowreelMuted = () => {
+    if (!showreelVideo || reduceMotion || !modal.hidden || document.hidden || !showreelInView) return;
+    showreelVideo.muted = true;
+    showreelVideo.defaultMuted = true;
+    showreelVideo.controls = false;
+    if (showreel) showreel.classList.remove('is-unmuted');
+    showreelVideo.play().catch(() => {});
   };
 
   /* ---- Zero-Click Auto-Sliding Photo Carousel Cards ---- */
@@ -453,34 +388,60 @@
     });
   }
 
-  /* ---- Showreel Click & Hover ---- */
-  if (showreel && showreelPlay) {
-    if (canHover && !reduceMotion) {
-      showreel.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'touch' || showreel.classList.contains('is-playing')) return;
-        srPreviewTimer = setTimeout(startShowreelPreview, 90);
+  /* ---- Hero Showreel Autoplay (Zero Click) & Mute/Pause on Scroll ---- */
+  if (showreel && showreelVideo) {
+    const unmuteShowreel = () => {
+      stopCardPreview();
+      showreelVideo.muted = false;
+      showreelVideo.defaultMuted = false;
+      showreelVideo.controls = true;
+      showreel.classList.add('is-unmuted');
+      showreelVideo.play().catch(() => {});
+    };
+
+    showreelVideo.addEventListener('timeupdate', () => {
+      if (srProgressFill && showreelVideo.duration && Number.isFinite(showreelVideo.duration)) {
+        const pct = Math.min(100, (showreelVideo.currentTime / showreelVideo.duration) * 100);
+        srProgressFill.style.width = `${pct.toFixed(1)}%`;
+      }
+    });
+
+    if (showreelSound) {
+      showreelSound.addEventListener('click', (e) => {
+        e.stopPropagation();
+        unmuteShowreel();
+        showreelVideo.focus();
       });
-      showreel.addEventListener('pointerleave', stopShowreelPreview);
     }
 
-    showreelPlay.addEventListener('click', () => {
-      if (showreel.classList.contains('is-playing')) return;
-      stopCardPreview();
-      stopShowreelPreview();
-      const v = document.createElement('video');
-      v.className = 'showreel__video';
-      v.src = srVideoSrc;
-      v.poster = srPosterSrc;
-      v.controls = true;
-      v.autoplay = true;
-      v.playsInline = true;
-      v.preload = 'metadata';
-      v.setAttribute('aria-label', srLabel);
-      showreel.classList.add('is-playing');
-      showreel.appendChild(v);
-      v.play().catch(() => {});
-      v.focus();
+    showreelVideo.addEventListener('click', () => {
+      if (showreelVideo.muted && !showreel.classList.contains('is-unmuted')) {
+        unmuteShowreel();
+      }
     });
+
+    if (!reduceMotion) {
+      showreelVideo.play().catch(() => {});
+    } else {
+      showreelVideo.pause();
+    }
+
+    if ('IntersectionObserver' in window) {
+      const srIO = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            showreelInView = entry.isIntersecting && entry.intersectionRatio >= 0.25;
+            if (!showreelInView) {
+              pauseShowreel();
+            } else {
+              resumeShowreelMuted();
+            }
+          });
+        },
+        { threshold: [0, 0.25, 0.6] }
+      );
+      srIO.observe(showreel);
+    }
   }
 
   /* ---- Video Card Hover (Desktop) & Scroll-in-View Preview (Mobile/Touch) ---- */
@@ -751,9 +712,10 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopCardPreview();
-      stopShowreelPreview();
+      pauseShowreel();
       pauseAllPhotoAuto();
     } else if (modal.hidden) {
+      resumeShowreelMuted();
       resumeVisiblePhotoAuto();
     }
   });
