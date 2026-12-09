@@ -1,25 +1,28 @@
 (() => {
-  const resetTopInstant = () => {
-    if (!window.location.hash) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  };
+  'use strict';
+
+  /* ---- Instant Scroll-to-Top Guard on Reload (Prevents Mobile Mid-Page Jump) ---- */
   if (!window.location.hash && 'scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
   }
+  const resetTopInstant = () => {
+    if (window.location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
   resetTopInstant();
-  window.addEventListener('load', resetTopInstant, { once: true });
+  window.addEventListener('pageshow', resetTopInstant);
+  window.addEventListener('load', () => {
+    resetTopInstant();
+    requestAnimationFrame(resetTopInstant);
+  });
 
-  const showreel = document.getElementById('showreel');
-  const showreelVideo = document.getElementById('showreel-video');
-  const showreelSound = document.getElementById('showreel-sound');
-  const srProgressFill = document.getElementById('showreel-progress-fill');
-  const filterBtns = Array.from(document.querySelectorAll('.filter-btn[data-filter]'));
-  const groups = Array.from(document.querySelectorAll('[data-group]'));
-
+  const allCards = Array.from(document.querySelectorAll('.card'));
   const videoCards = Array.from(document.querySelectorAll('.card[data-video]'));
-  const photoCards = Array.from(document.querySelectorAll('.card--photo[data-slides]'));
-  const allCards = Array.from(document.querySelectorAll('.card[data-video], .card--photo[data-slides]'));
+  const photoCards = Array.from(document.querySelectorAll('.card[data-slides]'));
+  const groups = Array.from(document.querySelectorAll('[data-group]'));
+  const filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
 
   const modal = document.getElementById('video-modal');
   const modalStage = document.getElementById('modal-stage');
@@ -32,360 +35,305 @@
   const modalPrev = document.getElementById('modal-prev');
   const modalNext = document.getElementById('modal-next');
 
+  const showreel = document.getElementById('showreel');
+  const showreelVideo = document.getElementById('showreel-video');
+  const showreelSound = document.getElementById('showreel-sound');
+  const srProgressFill = document.getElementById('showreel-progress-fill');
+
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const isTouchDevice = !canHover || window.matchMedia('(pointer: coarse)').matches;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const SLIDE_INTERVAL_MS = 2600;
-  const MODAL_SLIDE_INTERVAL_MS = 3200;
-
-  let activeVideoCards = videoCards;
-  let activeVideoIndex = 0;
-  let modalMode = 'video';
+  let activeCardIndex = -1;
+  let activeModalMode = 'video';
   let activeSlides = [];
   let activeSlideIndex = 0;
-  let modalSlideTimer = null;
   let lastTrigger = null;
-
-  /* ---- Image Preload Cache ---- */
-  const preloaded = new Set();
-  const preloadImage = (url) => {
-    if (!url) return Promise.resolve();
-    if (preloaded.has(url)) return Promise.resolve();
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        preloaded.add(url);
-        resolve();
-      };
-      img.onerror = resolve;
-      img.src = url;
-    });
-  };
-
-  /* ---- Smart Single-Active Video Preview Engine ---- */
   let previewCard = null;
-  let previewVideo = null;
   let previewTimer = null;
   let showreelInView = true;
 
-  const ensureCardChrome = (card) => {
-    const thumb = card.querySelector('.card__thumb');
-    if (!thumb) return null;
-    if (!thumb.querySelector('.card__live')) {
-      const live = document.createElement('span');
-      live.className = 'card__live';
-      live.setAttribute('aria-hidden', 'true');
-      live.innerHTML = '<span class="card__live-dot"></span><span>ກົດເພື່ອເປີດສຽງ</span>';
-      thumb.appendChild(live);
-    }
-    let fill = thumb.querySelector('.card__progress-fill');
-    if (!fill) {
-      const bar = document.createElement('span');
-      bar.className = 'card__progress';
-      bar.setAttribute('aria-hidden', 'true');
-      fill = document.createElement('span');
-      fill.className = 'card__progress-fill';
-      bar.appendChild(fill);
-      thumb.appendChild(bar);
-    }
-    return { thumb, fill };
-  };
+  /* ---- Scroll Reveal for Studio Pillars & Contact Paper Band ---- */
+  const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+  if (!reduceMotion && 'IntersectionObserver' in window && revealEls.length) {
+    const revIO = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revIO.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14 }
+    );
+    revealEls.forEach((el) => revIO.observe(el));
+  } else {
+    revealEls.forEach((el) => el.classList.add('is-visible'));
+  }
 
-  const stopCardPreview = () => {
-    if (previewTimer) {
-      clearTimeout(previewTimer);
-      previewTimer = null;
-    }
-    if (previewVideo) {
-      previewVideo.pause();
-      previewVideo.removeAttribute('src');
-      previewVideo.load();
-      previewVideo.remove();
-      previewVideo = null;
-    }
-    if (previewCard) {
-      previewCard.classList.remove('is-previewing');
-      const fill = previewCard.querySelector('.card__progress-fill');
-      if (fill) fill.style.width = '0%';
-      previewCard = null;
-    }
-  };
-
-  const startCardPreview = (card) => {
-    if (!card || !modal.hidden) return;
-    const group = card.closest('[data-group]');
-    if (group && group.hidden) return;
-    if (previewCard === card && previewVideo) return;
-
-    stopCardPreview();
-
-    const chrome = ensureCardChrome(card);
-    if (!chrome) return;
-
-    const v = document.createElement('video');
-    v.className = 'card__video';
-    v.src = card.dataset.video || '';
-    v.muted = true;
-    v.defaultMuted = true;
-    v.loop = true;
-    v.playsInline = true;
-    v.preload = 'auto';
-    v.setAttribute('aria-hidden', 'true');
-
-    v.addEventListener('playing', () => {
-      if (previewVideo === v) {
-        card.classList.add('is-previewing');
-      }
-    });
-
-    v.addEventListener('timeupdate', () => {
-      if (previewVideo === v && v.duration && Number.isFinite(v.duration)) {
-        const pct = Math.min(100, (v.currentTime / v.duration) * 100);
-        chrome.fill.style.width = `${pct.toFixed(1)}%`;
-      }
-    });
-
-    previewCard = card;
-    previewVideo = v;
-    chrome.thumb.appendChild(v);
-    v.play().catch(() => {});
-  };
-
+  /* ---- Helper: Pause / Resume Hero Showreel ---- */
   const pauseShowreel = () => {
-    if (!showreelVideo) return;
-    if (!showreelVideo.paused) showreelVideo.pause();
+    if (!showreel || !showreelVideo) return;
     showreelVideo.muted = true;
     showreelVideo.defaultMuted = true;
     showreelVideo.controls = false;
-    if (showreel) showreel.classList.remove('is-unmuted');
+    showreel.classList.remove('is-unmuted');
+    showreelVideo.pause();
   };
 
   const resumeShowreelMuted = () => {
-    if (!showreelVideo || reduceMotion || !modal.hidden || document.hidden || !showreelInView) return;
+    if (!showreel || !showreelVideo || reduceMotion || !modal.hidden) return;
     showreelVideo.muted = true;
     showreelVideo.defaultMuted = true;
-    showreelVideo.controls = false;
-    if (showreel) showreel.classList.remove('is-unmuted');
+    showreelVideo.playsInline = true;
+    showreelVideo.setAttribute('playsinline', '');
+    showreelVideo.setAttribute('webkit-playsinline', 'true');
     showreelVideo.play().catch(() => {});
   };
 
-  /* ---- Zero-Click Auto-Sliding Photo Carousel Cards ---- */
-  const visiblePhotoCards = new Set();
-
-  const updatePhotoBars = (card, activeIdx, animateBar) => {
-    const bars = card._bars;
-    if (!bars || !bars.length) return;
-    bars.forEach((bar, i) => {
-      bar.classList.remove('is-done', 'is-active');
-      const fill = bar.firstElementChild;
-      if (i < activeIdx) {
-        bar.classList.add('is-done');
-      } else if (i === activeIdx && animateBar) {
-        if (fill) {
-          fill.style.transition = 'none';
-          fill.style.width = '0%';
-          void fill.offsetWidth;
-          fill.style.transition = '';
-          fill.style.width = '';
-        }
-        bar.classList.add('is-active');
-      }
-    });
-  };
-
-  const setPhotoCardSlide = async (card, nextIdx, animate = true) => {
-    const slides = card._slides;
-    if (!slides || !slides.length || card._isTransitioning) return;
-    const targetIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
-    const targetUrl = slides[targetIdx];
-
-    await preloadImage(targetUrl);
-    if (!visiblePhotoCards.has(card) && animate) return;
-
-    const layers = card._layers;
-    if (!layers || layers.length < 2) return;
-    const outgoing = layers.find((el) => el.classList.contains('is-current')) || layers[0];
-    const incoming = layers.find((el) => el !== outgoing) || layers[1];
-
-    card._slideIndex = targetIdx;
-    if (card._counter) {
-      card._counter.textContent = `${targetIdx + 1} / ${slides.length}`;
+  /* ---- Inline Video Card Preview (Muted, Single Active) ---- */
+  const stopCardPreview = () => {
+    if (!previewCard) return;
+    const card = previewCard;
+    previewCard = null;
+    card.classList.remove('is-previewing');
+    const v = card.querySelector('.card__video');
+    if (v) {
+      try {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+      } catch (_) {}
+      v.remove();
     }
-    updatePhotoBars(card, targetIdx, !reduceMotion);
-
-    if (targetUrl !== incoming.getAttribute('src')) {
-      incoming.src = targetUrl;
-    }
-
-    if (!animate || reduceMotion) {
-      outgoing.classList.remove('is-current');
-      outgoing.style.opacity = '0';
-      incoming.style.transition = 'none';
-      incoming.style.transform = 'translate3d(0, 0, 0)';
-      incoming.style.opacity = '1';
-      incoming.style.zIndex = '2';
-      incoming.classList.add('is-current');
-    } else {
-      card._isTransitioning = true;
-      incoming.style.transition = 'none';
-      incoming.style.transform = 'translate3d(100%, 0, 0)';
-      incoming.style.opacity = '1';
-      incoming.style.zIndex = '3';
-      void incoming.offsetWidth;
-
-      outgoing.style.zIndex = '2';
-      outgoing.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
-      outgoing.style.transform = 'translate3d(-24%, 0, 0)';
-      outgoing.style.opacity = '1';
-
-      incoming.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
-      incoming.style.transform = 'translate3d(0, 0, 0)';
-      incoming.style.opacity = '1';
-
-      outgoing.classList.remove('is-current');
-      incoming.classList.add('is-current');
-
-      setTimeout(() => {
-        if (!outgoing.classList.contains('is-current')) {
-          outgoing.style.transition = 'none';
-          outgoing.style.opacity = '0';
-          outgoing.style.transform = 'translate3d(0, 0, 0)';
-          outgoing.style.zIndex = '1';
-        }
-        incoming.style.zIndex = '2';
-        card._isTransitioning = false;
-      }, 540);
-    }
-
-    // Quietly preload next slide in sequence
-    const afterUrl = slides[(targetIdx + 1) % slides.length];
-    preloadImage(afterUrl);
+    const bar = card.querySelector('.card__progress');
+    if (bar) bar.remove();
+    const live = card.querySelector('.card__live');
+    if (live) live.remove();
   };
 
-  const stopPhotoCardAuto = (card) => {
-    if (card._slideTimer) {
-      clearTimeout(card._slideTimer);
-      card._slideTimer = null;
-    }
-  };
-
-  const schedulePhotoCardAuto = (card, delayMs = SLIDE_INTERVAL_MS) => {
-    stopPhotoCardAuto(card);
-    if (reduceMotion || document.hidden || !modal.hidden) return;
-    const group = card.closest('[data-group]');
-    if (group && group.hidden) return;
-    if (!visiblePhotoCards.has(card)) return;
-    if (!card._slides || card._slides.length < 2) return;
-
-    card._slideTimer = setTimeout(async () => {
-      if (!visiblePhotoCards.has(card) || document.hidden || !modal.hidden) return;
-      const g = card.closest('[data-group]');
-      if (g && g.hidden) return;
-      await setPhotoCardSlide(card, card._slideIndex + 1, true);
-      schedulePhotoCardAuto(card, SLIDE_INTERVAL_MS);
-    }, delayMs);
-  };
-
-  const pauseAllPhotoAuto = () => {
-    photoCards.forEach((card) => stopPhotoCardAuto(card));
-  };
-
-  const resumeVisiblePhotoAuto = () => {
-    if (reduceMotion || document.hidden || !modal.hidden) return;
-    photoCards.forEach((card, idx) => {
-      const group = card.closest('[data-group]');
-      if (visiblePhotoCards.has(card) && (!group || !group.hidden)) {
-        updatePhotoBars(card, card._slideIndex, true);
-        schedulePhotoCardAuto(card, 1900 + (idx % 4) * 520);
-      }
-    });
-  };
-
-  photoCards.forEach((card, idx) => {
-    const slides = (card.dataset.slides || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (!slides.length) return;
-
-    card._slides = slides;
-    card._slideIndex = 0;
-    card.style.setProperty('--slide-interval', `${SLIDE_INTERVAL_MS}ms`);
+  const startCardPreview = (card) => {
+    if (!card || !card.dataset.video || !modal.hidden) return;
+    if (previewCard === card) return;
+    stopCardPreview();
 
     const thumb = card.querySelector('.card__thumb');
     if (!thumb) return;
 
-    const layers = Array.from(thumb.querySelectorAll('img.card__slide'));
-    if (layers.length === 1) {
-      const second = document.createElement('img');
-      second.className = 'card__slide';
-      second.alt = '';
-      second.setAttribute('aria-hidden', 'true');
-      second.loading = 'eager';
-      thumb.insertBefore(second, layers[0].nextSibling);
-      layers.push(second);
-    }
-    card._layers = layers;
-    card._counter = thumb.querySelector('.card__duration');
+    const v = document.createElement('video');
+    v.className = 'card__video';
+    v.src = card.dataset.video;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.autoplay = true;
+    v.preload = 'auto';
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('webkit-playsinline', 'true');
+    v.setAttribute('aria-hidden', 'true');
 
-    if (card._counter) {
-      card._counter.textContent = `1 / ${slides.length}`;
+    const progress = document.createElement('span');
+    progress.className = 'card__progress';
+    const fill = document.createElement('span');
+    fill.className = 'card__progress-fill';
+    progress.appendChild(fill);
+
+    const live = document.createElement('span');
+    live.className = 'card__live';
+    live.textContent = 'ກົດເພື່ອເປີດສຽງ';
+
+    thumb.appendChild(v);
+    thumb.appendChild(progress);
+    thumb.appendChild(live);
+
+    const markPlaying = () => {
+      if (previewCard === card) card.classList.add('is-previewing');
+    };
+
+    v.addEventListener('playing', markPlaying);
+    v.addEventListener('canplay', () => {
+      if (previewCard === card && v.paused) {
+        v.play().catch(() => {});
+      }
+    });
+    v.addEventListener('timeupdate', () => {
+      if (v.duration && Number.isFinite(v.duration)) {
+        fill.style.width = `${Math.min(100, (v.currentTime / v.duration) * 100).toFixed(1)}%`;
+      }
+    });
+
+    previewCard = card;
+    const playPromise = v.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+  };
+
+  /* ---- Zero-Click Smooth Horizontal Auto-Sliding Photo Carousels ---- */
+  const SLIDE_INTERVAL_MS = 2600;
+  const SLIDE_TRANSITION_MS = 520;
+  const preloadedUrls = new Set();
+  const visiblePhotoCards = new Set();
+
+  const preloadUrl = (url) => {
+    if (!url || preloadedUrls.has(url)) return;
+    preloadedUrls.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+  };
+
+  const preloadCardSlides = (card) => {
+    (card._slides || []).forEach(preloadUrl);
+  };
+
+  const clearPhotoCardTimer = (card) => {
+    if (card._autoTimer) {
+      clearTimeout(card._autoTimer);
+      card._autoTimer = null;
+    }
+  };
+
+  const schedulePhotoCardAuto = (card, delayMs = SLIDE_INTERVAL_MS) => {
+    clearPhotoCardTimer(card);
+    if (reduceMotion || !modal.hidden || document.hidden) return;
+    if (!visiblePhotoCards.has(card)) return;
+    if (!card._slides || card._slides.length <= 1) return;
+    const group = card.closest('[data-group]');
+    if (group && group.hidden) return;
+
+    card._autoTimer = setTimeout(() => {
+      if (!visiblePhotoCards.has(card) || !modal.hidden || document.hidden || card._hovered) {
+        return;
+      }
+      transitionPhotoCard(card, 1);
+      schedulePhotoCardAuto(card, SLIDE_INTERVAL_MS);
+    }, delayMs);
+  };
+
+  const pauseAllPhotoCards = () => {
+    photoCards.forEach(clearPhotoCardTimer);
+  };
+
+  const resumeVisiblePhotoCards = () => {
+    if (reduceMotion || !modal.hidden || document.hidden) return;
+    visiblePhotoCards.forEach((card, idx) => {
+      if (!card._hovered) {
+        schedulePhotoCardAuto(card, 1200 + (idx % 3) * 650);
+      }
+    });
+  };
+
+  const transitionPhotoCard = (card, delta) => {
+    const slides = card._slides;
+    if (!slides || slides.length <= 1 || card._animating) return;
+
+    const nextIdx = (card._slideIdx + delta + slides.length) % slides.length;
+    if (nextIdx === card._slideIdx) return;
+
+    const thumb = card.querySelector('.card__thumb');
+    const currentImg = thumb && thumb.querySelector('.card__slide.is-current');
+    if (!thumb || !currentImg) return;
+
+    card._animating = true;
+    card._slideIdx = nextIdx;
+
+    const nextImg = document.createElement('img');
+    nextImg.className = `card__slide ${delta >= 0 ? 'is-enter-right' : 'is-enter-left'}`;
+    nextImg.src = slides[nextIdx];
+    nextImg.alt = currentImg.alt;
+    nextImg.width = currentImg.width || 1080;
+    nextImg.height = currentImg.height || 1350;
+    nextImg.decoding = 'async';
+
+    thumb.insertBefore(nextImg, currentImg.nextSibling);
+    void nextImg.offsetWidth;
+
+    currentImg.classList.remove('is-current');
+    currentImg.classList.add(delta >= 0 ? 'is-leave-left' : 'is-leave-right');
+    nextImg.classList.remove('is-enter-right', 'is-enter-left');
+    nextImg.classList.add('is-current');
+
+    const badge = card.querySelector('.card__duration');
+    if (badge) badge.textContent = `${nextIdx + 1} / ${slides.length}`;
+    if (card._bars) {
+      card._bars.forEach((b, i) => b.classList.toggle('is-active', i === nextIdx));
     }
 
-    // Add top hairline progress segments
-    let barsWrap = thumb.querySelector('.card__bars');
-    if (!barsWrap) {
-      barsWrap = document.createElement('span');
-      barsWrap.className = 'card__bars';
-      barsWrap.setAttribute('aria-hidden', 'true');
-      slides.forEach(() => {
-        const b = document.createElement('span');
-        b.className = 'card__bar';
-        const f = document.createElement('span');
-        f.className = 'card__bar-fill';
-        b.appendChild(f);
-        barsWrap.appendChild(b);
+    setTimeout(() => {
+      currentImg.remove();
+      card._animating = false;
+    }, SLIDE_TRANSITION_MS + 40);
+  };
+
+  photoCards.forEach((card, cardOrder) => {
+    const slides = (card.dataset.slides || '').split(',').map((s) => s.trim()).filter(Boolean);
+    card._slides = slides;
+    card._slideIdx = 0;
+    card._animating = false;
+    card._hovered = false;
+    card._staggerDelay = 1700 + cardOrder * 750;
+
+    const thumb = card.querySelector('.card__thumb');
+    if (!thumb || slides.length <= 1) return;
+
+    const bars = document.createElement('span');
+    bars.className = 'card__bars';
+    bars.setAttribute('aria-hidden', 'true');
+    card._bars = slides.map((_, i) => {
+      const b = document.createElement('span');
+      b.className = 'card__bar' + (i === 0 ? ' is-active' : '');
+      bars.appendChild(b);
+      return b;
+    });
+    thumb.appendChild(bars);
+
+    if (canHover) {
+      card.addEventListener('pointerenter', () => {
+        card._hovered = true;
+        clearPhotoCardTimer(card);
+        preloadCardSlides(card);
       });
-      thumb.appendChild(barsWrap);
+      card.addEventListener('pointerleave', () => {
+        card._hovered = false;
+        schedulePhotoCardAuto(card, 1400);
+      });
     }
-    card._bars = Array.from(barsWrap.querySelectorAll('.card__bar'));
-    updatePhotoBars(card, 0, false);
-
-    // Preload slide 2 right away when idle/observer triggers
-    card._staggerDelay = 1750 + (idx % 4) * 520;
   });
 
   if (photoCards.length && 'IntersectionObserver' in window) {
     const photoPreloadIO = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.target._slides) {
-            entry.target._slides.slice(0, 3).forEach(preloadImage);
+          if (entry.isIntersecting) {
+            preloadCardSlides(entry.target);
             photoPreloadIO.unobserve(entry.target);
           }
         });
       },
-      { rootMargin: '320px 0px' }
+      { rootMargin: '260px 0px' }
     );
 
     const photoActiveIO = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           const card = entry.target;
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
             visiblePhotoCards.add(card);
-            if (!reduceMotion && modal.hidden && !document.hidden) {
-              updatePhotoBars(card, card._slideIndex, true);
+            preloadCardSlides(card);
+            if (!card._hovered && !card._autoTimer) {
               schedulePhotoCardAuto(card, card._staggerDelay || SLIDE_INTERVAL_MS);
             }
           } else {
             visiblePhotoCards.delete(card);
-            stopPhotoCardAuto(card);
-            updatePhotoBars(card, card._slideIndex, false);
+            clearPhotoCardTimer(card);
           }
         });
       },
-      { threshold: 0.2 }
+      { threshold: [0, 0.35, 0.65] }
     );
 
     photoCards.forEach((card) => {
@@ -399,7 +347,7 @@
     });
   }
 
-  /* ---- Hero Showreel Instant Muted Autoplay + Highlight Sound Button + Scroll Silence ---- */
+  /* ---- Hero Showreel: Separated Desktop (Auto-Unmuted) vs Mobile (Muted Instant Play) ---- */
   if (showreel && showreelVideo) {
     let hasLeftHero = false;
 
@@ -410,6 +358,19 @@
       showreelVideo.controls = true;
       showreel.classList.add('is-unmuted');
       showreelVideo.play().catch(() => {});
+    };
+
+    const startHeroMuted = () => {
+      showreelVideo.muted = true;
+      showreelVideo.defaultMuted = true;
+      showreelVideo.playsInline = true;
+      showreelVideo.setAttribute('muted', '');
+      showreelVideo.setAttribute('playsinline', '');
+      showreelVideo.setAttribute('webkit-playsinline', 'true');
+      showreelVideo.controls = false;
+      showreel.classList.remove('is-unmuted');
+      const p = showreelVideo.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     };
 
     showreelVideo.addEventListener('timeupdate', () => {
@@ -429,15 +390,41 @@
     showreelVideo.addEventListener('click', () => {
       if (showreelVideo.muted && !showreel.classList.contains('is-unmuted')) {
         unmuteShowreel();
+      } else if (showreelVideo.paused) {
+        unmuteShowreel();
       }
     });
 
     if (!reduceMotion) {
-      // Strictly keep muted on initial load so iOS Safari / Android Chrome autoplay immediately
-      showreelVideo.muted = true;
-      showreelVideo.defaultMuted = true;
-      showreelVideo.playsInline = true;
-      showreelVideo.play().catch(() => {});
+      if (!isTouchDevice) {
+        // DESKTOP WEB: Try unmuted autoplay first (zero click for sound when browser permits)
+        showreelVideo.muted = false;
+        showreelVideo.defaultMuted = false;
+        showreelVideo.playsInline = true;
+        const desktopPlay = showreelVideo.play();
+        if (desktopPlay && typeof desktopPlay.then === 'function') {
+          desktopPlay
+            .then(() => {
+              showreel.classList.add('is-unmuted');
+              showreelVideo.controls = true;
+            })
+            .catch(() => {
+              // Fresh browser blocked unmuted autoplay -> fallback cleanly to muted autoplay + highlight button
+              startHeroMuted();
+            });
+        }
+      } else {
+        // MOBILE / TOUCH: Strictly muted + webkit-playsinline + canplay retries for reliable immediate motion
+        startHeroMuted();
+        const retryMobileHero = () => {
+          if (showreelInView && !hasLeftHero && modal.hidden && showreelVideo.paused) {
+            startHeroMuted();
+          }
+        };
+        showreelVideo.addEventListener('loadedmetadata', retryMobileHero, { once: true });
+        showreelVideo.addEventListener('canplay', retryMobileHero, { once: true });
+        window.addEventListener('pageshow', retryMobileHero);
+      }
     } else {
       showreelVideo.pause();
     }
@@ -461,8 +448,8 @@
     }
   }
 
-  /* ---- Video Card Hover (Desktop) & Scroll-in-View Preview (Mobile/Touch) ---- */
-  if (canHover) {
+  /* ---- Video Card Hover (Desktop) & Scroll-in-View Auto-Preview (Mobile/Touch) ---- */
+  if (!isTouchDevice) {
     videoCards.forEach((card) => {
       card.addEventListener('pointerenter', (e) => {
         if (e.pointerType === 'touch') return;
@@ -490,10 +477,10 @@
 
     const pickCenterCard = () => {
       if (!modal.hidden || document.hidden) return;
-      const srFull = showreel && showreel.querySelector('video.showreel__video');
-      if (srFull && !srFull.paused) return;
+      // Only defer to Hero when user is actively watching Hero WITH SOUND in view
+      if (showreelInView && showreelVideo && !showreelVideo.paused && !showreelVideo.muted) return;
 
-      const targetY = window.innerHeight * 0.45;
+      const targetY = window.innerHeight * 0.48;
       let bestCard = null;
       let bestDist = Infinity;
 
@@ -501,7 +488,7 @@
         const group = card.closest('[data-group]');
         if (group && group.hidden) return;
         const rect = card.getBoundingClientRect();
-        if (rect.bottom < window.innerHeight * 0.2 || rect.top > window.innerHeight * 0.78) return;
+        if (rect.bottom < window.innerHeight * 0.14 || rect.top > window.innerHeight * 0.86) return;
         const center = rect.top + rect.height / 2;
         const dist = Math.abs(center - targetY);
         if (dist < bestDist) {
@@ -519,13 +506,13 @@
 
     const schedulePick = () => {
       if (scrollTimer) clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(pickCenterCard, 180);
+      scrollTimer = setTimeout(pickCenterCard, 90);
     };
 
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.3) {
             inView.add(entry.target);
           } else {
             inView.delete(entry.target);
@@ -534,177 +521,133 @@
         });
         schedulePick();
       },
-      { threshold: [0.35, 0.65] }
+      { threshold: [0, 0.3, 0.6] }
     );
 
     videoCards.forEach((card) => io.observe(card));
     window.addEventListener('scroll', schedulePick, { passive: true });
   }
 
-  /* ---- Filter Tabs ---- */
+  /* ---- Category Filter Tabs ---- */
+  const applyFilter = (category) => {
+    stopCardPreview();
+    filterBtns.forEach((btn) => {
+      const isMatch = btn.dataset.filter === category;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    });
+
+    groups.forEach((group) => {
+      const visible = category === 'all' || group.dataset.group === category;
+      group.hidden = !visible;
+    });
+
+    resumeVisiblePhotoCards();
+  };
+
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      stopCardPreview();
-      const target = btn.dataset.filter;
-      filterBtns.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-
-      groups.forEach((group) => {
-        group.hidden = target !== 'all' && group.dataset.group !== target;
-      });
-
-      if (target === 'all' || target === 'photo') {
-        resumeVisiblePhotoAuto();
-      } else {
-        pauseAllPhotoAuto();
-      }
+      applyFilter(btn.dataset.filter || 'all');
     });
   });
 
-  /* ---- Unified Lightbox Modal (Video + Multi-Slide Photo Carousel) ---- */
-  const stopModalSlideTimer = () => {
-    if (modalSlideTimer) {
-      clearTimeout(modalSlideTimer);
-      modalSlideTimer = null;
-    }
-  };
-
-  const scheduleModalSlideAuto = () => {
-    stopModalSlideTimer();
-    if (modal.hidden || modalMode !== 'photo' || reduceMotion || activeSlides.length < 2) return;
-    modalSlideTimer = setTimeout(() => {
-      if (!modal.hidden && modalMode === 'photo') {
-        showModalSlide(activeSlideIndex + 1, true);
-      }
-    }, MODAL_SLIDE_INTERVAL_MS);
-  };
-
-  const showModalSlide = (index, continueAuto = false) => {
-    if (!activeSlides.length) return;
-    activeSlideIndex = ((index % activeSlides.length) + activeSlides.length) % activeSlides.length;
-    const url = activeSlides[activeSlideIndex];
-    if (modalImage) {
-      modalImage.src = url;
-      modalImage.alt = `${modalTitle.textContent || 'Drop Media'} — ຮູບທີ ${activeSlideIndex + 1}`;
-    }
-    modalCounter.textContent = `${activeSlideIndex + 1} / ${activeSlides.length}`;
-    preloadImage(activeSlides[(activeSlideIndex + 1) % activeSlides.length]);
-    if (continueAuto) {
-      scheduleModalSlideAuto();
-    } else {
-      stopModalSlideTimer();
-    }
-  };
-
-  const getVisibleVideoCards = () =>
-    videoCards.filter((card) => {
-      const group = card.closest('[data-group]');
-      return !group || !group.hidden;
+  /* ---- Unified Lightbox Modal (Video + Photo Carousel) ---- */
+  const getVisibleCards = () =>
+    allCards.filter((c) => {
+      const g = c.closest('[data-group]');
+      return !g || !g.hidden;
     });
 
-  const loadModalVideo = (index) => {
-    if (!activeVideoCards.length) return;
-    activeVideoIndex = (index + activeVideoCards.length) % activeVideoCards.length;
-    const card = activeVideoCards[activeVideoIndex];
-
-    modalMode = 'video';
-    stopModalSlideTimer();
-    if (modalImage) {
-      modalImage.hidden = true;
-      modalImage.removeAttribute('src');
-    }
-    modalVideo.hidden = false;
-
-    modalStage.dataset.aspect = card.dataset.aspect || '16:9';
-    modalTitle.textContent = card.dataset.title || '';
-    modalTag.textContent = card.dataset.tag || '';
-    modalCounter.textContent = `${activeVideoIndex + 1} / ${activeVideoCards.length}`;
-    modalPrev.setAttribute('aria-label', 'ຄລິບກ່ອນໜ້າ');
-    modalNext.setAttribute('aria-label', 'ຄລິບຕໍ່ໄປ');
-
-    modalVideo.pause();
-    modalVideo.poster = card.dataset.poster || '';
-    modalVideo.src = card.dataset.video || '';
-    modalVideo.load();
-    modalVideo.play().catch(() => {});
+  const renderModalSlide = () => {
+    if (!activeSlides.length) return;
+    modalImage.src = activeSlides[activeSlideIndex];
+    modalImage.alt = `${modalTitle.textContent} (${activeSlideIndex + 1}/${activeSlides.length})`;
+    modalCounter.textContent = `${activeSlideIndex + 1} / ${activeSlides.length}`;
   };
 
-  const openModal = (card) => {
+  const openModalForCard = (card, trigger) => {
     stopCardPreview();
     pauseShowreel();
-    pauseAllPhotoAuto();
-    lastTrigger = card;
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
+    pauseAllPhotoCards();
+    lastTrigger = trigger || card;
 
-    if (card._slides && card._slides.length) {
-      modalMode = 'photo';
-      activeSlides = card._slides;
+    const visibleList = getVisibleCards();
+    activeCardIndex = visibleList.indexOf(card);
+    modalTitle.textContent = card.dataset.title || '';
+    modalTag.textContent = card.dataset.tag || '';
+    modalStage.dataset.aspect = card.dataset.aspect || '9:16';
+
+    if (card.dataset.slides) {
+      activeModalMode = 'photo';
+      activeSlides = card._slides || card.dataset.slides.split(',').map((s) => s.trim()).filter(Boolean);
+      activeSlideIndex = card._slideIdx || 0;
+
       modalVideo.pause();
       modalVideo.removeAttribute('src');
-      modalVideo.removeAttribute('poster');
       modalVideo.load();
       modalVideo.hidden = true;
+      modalImage.hidden = false;
 
-      if (modalImage) modalImage.hidden = false;
-      modalStage.dataset.aspect = card.dataset.aspect || '4:5';
-      modalTitle.textContent = card.dataset.title || '';
-      modalTag.textContent = card.dataset.tag || 'ໂພສຮູບ & ສະໄລ້ · 4:5';
-      modalPrev.setAttribute('aria-label', 'ຮູບກ່ອນໜ້າ');
-      modalNext.setAttribute('aria-label', 'ຮູບຕໍ່ໄປ');
-
-      showModalSlide(card._slideIndex || 0, true);
+      preloadCardSlides(card);
+      renderModalSlide();
     } else {
-      activeVideoCards = getVisibleVideoCards();
-      const idx = activeVideoCards.indexOf(card);
-      loadModalVideo(idx >= 0 ? idx : 0);
+      activeModalMode = 'video';
+      activeSlides = [];
+      modalImage.hidden = true;
+      modalImage.removeAttribute('src');
+
+      modalVideo.hidden = false;
+      modalVideo.poster = card.dataset.poster || '';
+      modalVideo.src = card.dataset.video || '';
+      modalVideo.muted = false;
+      modalVideo.currentTime = 0;
+      modalCounter.textContent = `${activeCardIndex + 1} / ${visibleList.length}`;
+      modalVideo.play().catch(() => {});
     }
+
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
     modalClose.focus();
   };
 
   const closeModal = () => {
     if (modal.hidden) return;
-    stopModalSlideTimer();
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
     modalVideo.pause();
     modalVideo.removeAttribute('src');
-    modalVideo.removeAttribute('poster');
     modalVideo.load();
-    modalVideo.hidden = false;
-    if (modalImage) {
-      modalImage.hidden = true;
-      modalImage.removeAttribute('src');
-    }
-    modal.hidden = true;
-    document.body.style.overflow = '';
-    resumeVisiblePhotoAuto();
+    modalImage.removeAttribute('src');
+    activeSlides = [];
+
     if (lastTrigger && typeof lastTrigger.focus === 'function') {
       lastTrigger.focus();
     }
-    lastTrigger = null;
+    if (showreelInView) {
+      resumeShowreelMuted();
+    }
+    resumeVisiblePhotoCards();
+  };
+
+  const stepModal = (delta) => {
+    if (activeModalMode === 'photo' && activeSlides.length) {
+      activeSlideIndex = (activeSlideIndex + delta + activeSlides.length) % activeSlides.length;
+      renderModalSlide();
+      return;
+    }
+    const visibleList = getVisibleCards();
+    if (!visibleList.length) return;
+    const nextIdx = (activeCardIndex + delta + visibleList.length) % visibleList.length;
+    openModalForCard(visibleList[nextIdx], lastTrigger);
   };
 
   allCards.forEach((card) => {
-    card.addEventListener('click', () => openModal(card));
+    card.addEventListener('click', () => openModalForCard(card, card));
   });
 
   modalClose.addEventListener('click', closeModal);
-  modalPrev.addEventListener('click', () => {
-    if (modalMode === 'photo') {
-      showModalSlide(activeSlideIndex - 1, false);
-    } else {
-      loadModalVideo(activeVideoIndex - 1);
-    }
-  });
-  modalNext.addEventListener('click', () => {
-    if (modalMode === 'photo') {
-      showModalSlide(activeSlideIndex + 1, false);
-    } else {
-      loadModalVideo(activeVideoIndex + 1);
-    }
-  });
+  modalPrev.addEventListener('click', () => stepModal(-1));
+  modalNext.addEventListener('click', () => stepModal(1));
 
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
@@ -717,23 +660,46 @@
       closeModal();
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      if (modalMode === 'photo') showModalSlide(activeSlideIndex - 1, false);
-      else loadModalVideo(activeVideoIndex - 1);
+      stepModal(-1);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      if (modalMode === 'photo') showModalSlide(activeSlideIndex + 1, false);
-      else loadModalVideo(activeVideoIndex + 1);
+      stepModal(1);
     }
   });
+
+  /* ---- Touch Swipe Inside Photo Lightbox ---- */
+  let touchStartX = 0;
+  let touchStartY = 0;
+  modalStage.addEventListener(
+    'touchstart',
+    (e) => {
+      if (activeModalMode !== 'photo' || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  modalStage.addEventListener(
+    'touchend',
+    (e) => {
+      if (activeModalMode !== 'photo' || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        stepModal(dx < 0 ? 1 : -1);
+      }
+    },
+    { passive: true }
+  );
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopCardPreview();
       pauseShowreel();
-      pauseAllPhotoAuto();
+      pauseAllPhotoCards();
     } else if (modal.hidden) {
-      resumeShowreelMuted();
-      resumeVisiblePhotoAuto();
+      if (showreelInView) resumeShowreelMuted();
+      resumeVisiblePhotoCards();
     }
   });
 })();
