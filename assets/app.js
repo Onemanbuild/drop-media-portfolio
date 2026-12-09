@@ -172,136 +172,352 @@
     }
   };
 
-  /* ---- Zero-Click Smooth Horizontal Auto-Sliding Photo Carousels ---- */
-  const SLIDE_INTERVAL_MS = 2600;
-  const SLIDE_TRANSITION_MS = 520;
-  const preloadedUrls = new Set();
+  /* ---- IG-Style Interactive Photo Carousels (5.5s Smooth Progress + 1:1 Swipe + Pause on Touch/Hover) ---- */
+  const SLIDE_INTERVAL_MS = 5500;
+  const RESUME_GRACE_MS = 900;
   const visiblePhotoCards = new Set();
+  let pageScrolling = false;
+  let pageScrollTimer = null;
 
-  const preloadUrl = (url) => {
-    if (!url || preloadedUrls.has(url)) return;
-    preloadedUrls.add(url);
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = url;
-  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      pageScrolling = true;
+      if (pageScrollTimer) clearTimeout(pageScrollTimer);
+      pageScrollTimer = setTimeout(() => {
+        pageScrolling = false;
+      }, 240);
+    },
+    { passive: true }
+  );
 
   const preloadCardSlides = (card) => {
-    (card._slides || []).forEach(preloadUrl);
+    if (card._preloaded) return;
+    card._preloaded = true;
+    (card._slides || []).forEach((url) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    });
   };
 
-  const clearPhotoCardTimer = (card) => {
-    if (card._autoTimer) {
-      clearTimeout(card._autoTimer);
-      card._autoTimer = null;
+  const updatePhotoCardUI = (card) => {
+    const total = card._slides.length;
+    const idx = card._slideIdx;
+    if (card._track) {
+      card._track.style.transform = `translate3d(${-idx * 100}%, 0, 0)`;
+    }
+    const badge = card.querySelector('.card__duration');
+    if (badge && total > 1) {
+      badge.textContent = `${idx + 1} / ${total}`;
+    }
+    if (card._barFills) {
+      card._barFills.forEach((fill, i) => {
+        if (i < idx) {
+          fill.style.transform = 'scaleX(1)';
+        } else if (i > idx) {
+          fill.style.transform = 'scaleX(0)';
+        } else {
+          fill.style.transform = `scaleX(${Math.min(1, Math.max(0, card._elapsed / SLIDE_INTERVAL_MS)).toFixed(4)})`;
+        }
+      });
+    }
+    if (card._prevBtn) card._prevBtn.hidden = idx === 0;
+    if (card._nextBtn) card._nextBtn.hidden = idx === total - 1;
+  };
+
+  const goToPhotoSlide = (card, targetIdx, wrap = false) => {
+    const total = card._slides.length;
+    if (total <= 1) return;
+    let nextIdx = targetIdx;
+    if (wrap) {
+      nextIdx = (targetIdx + total) % total;
+    } else {
+      nextIdx = Math.max(0, Math.min(total - 1, targetIdx));
+    }
+    card._slideIdx = nextIdx;
+    card._elapsed = 0;
+    updatePhotoCardUI(card);
+  };
+
+  const isCardPaused = (card) =>
+    card._hovered ||
+    card._touching ||
+    card._dragging ||
+    Date.now() < (card._graceUntil || 0) ||
+    pageScrolling ||
+    !modal.hidden ||
+    document.hidden ||
+    reduceMotion;
+
+  let photoRafId = null;
+  let lastRafTs = 0;
+
+  const tickPhotoCarousels = (ts) => {
+    if (!lastRafTs) lastRafTs = ts;
+    const dt = Math.min(100, ts - lastRafTs);
+    lastRafTs = ts;
+
+    let anyActive = false;
+    visiblePhotoCards.forEach((card) => {
+      if (!card._slides || card._slides.length <= 1) return;
+      const group = card.closest('[data-group]');
+      if (group && group.hidden) return;
+      anyActive = true;
+
+      const paused = isCardPaused(card);
+      card.classList.toggle('is-paused', paused && (card._hovered || card._touching || card._dragging));
+
+      if (!paused) {
+        card._elapsed += dt;
+        if (card._elapsed >= SLIDE_INTERVAL_MS) {
+          goToPhotoSlide(card, card._slideIdx + 1, true);
+        } else if (card._barFills && card._barFills[card._slideIdx]) {
+          const pct = Math.min(1, card._elapsed / SLIDE_INTERVAL_MS);
+          card._barFills[card._slideIdx].style.transform = `scaleX(${pct.toFixed(4)})`;
+        }
+      }
+    });
+
+    if (anyActive) {
+      photoRafId = requestAnimationFrame(tickPhotoCarousels);
+    } else {
+      photoRafId = null;
+      lastRafTs = 0;
     }
   };
 
-  const schedulePhotoCardAuto = (card, delayMs = SLIDE_INTERVAL_MS) => {
-    clearPhotoCardTimer(card);
-    if (reduceMotion || !modal.hidden || document.hidden) return;
-    if (!visiblePhotoCards.has(card)) return;
-    if (!card._slides || card._slides.length <= 1) return;
-    const group = card.closest('[data-group]');
-    if (group && group.hidden) return;
-
-    card._autoTimer = setTimeout(() => {
-      if (!visiblePhotoCards.has(card) || !modal.hidden || document.hidden || card._hovered) {
-        return;
-      }
-      transitionPhotoCard(card, 1);
-      schedulePhotoCardAuto(card, SLIDE_INTERVAL_MS);
-    }, delayMs);
+  const ensurePhotoLoop = () => {
+    if (reduceMotion || photoRafId !== null) return;
+    if (visiblePhotoCards.size > 0) {
+      lastRafTs = 0;
+      photoRafId = requestAnimationFrame(tickPhotoCarousels);
+    }
   };
 
   const pauseAllPhotoCards = () => {
-    photoCards.forEach(clearPhotoCardTimer);
+    if (photoRafId !== null) {
+      cancelAnimationFrame(photoRafId);
+      photoRafId = null;
+      lastRafTs = 0;
+    }
   };
 
   const resumeVisiblePhotoCards = () => {
     if (reduceMotion || !modal.hidden || document.hidden) return;
-    visiblePhotoCards.forEach((card, idx) => {
-      if (!card._hovered) {
-        schedulePhotoCardAuto(card, 1200 + (idx % 3) * 650);
-      }
-    });
-  };
-
-  const transitionPhotoCard = (card, delta) => {
-    const slides = card._slides;
-    if (!slides || slides.length <= 1 || card._animating) return;
-
-    const nextIdx = (card._slideIdx + delta + slides.length) % slides.length;
-    if (nextIdx === card._slideIdx) return;
-
-    const thumb = card.querySelector('.card__thumb');
-    const currentImg = thumb && thumb.querySelector('.card__slide.is-current');
-    if (!thumb || !currentImg) return;
-
-    card._animating = true;
-    card._slideIdx = nextIdx;
-
-    const nextImg = document.createElement('img');
-    nextImg.className = `card__slide ${delta >= 0 ? 'is-enter-right' : 'is-enter-left'}`;
-    nextImg.src = slides[nextIdx];
-    nextImg.alt = currentImg.alt;
-    nextImg.width = currentImg.width || 1080;
-    nextImg.height = currentImg.height || 1350;
-    nextImg.decoding = 'async';
-
-    thumb.insertBefore(nextImg, currentImg.nextSibling);
-    void nextImg.offsetWidth;
-
-    currentImg.classList.remove('is-current');
-    currentImg.classList.add(delta >= 0 ? 'is-leave-left' : 'is-leave-right');
-    nextImg.classList.remove('is-enter-right', 'is-enter-left');
-    nextImg.classList.add('is-current');
-
-    const badge = card.querySelector('.card__duration');
-    if (badge) badge.textContent = `${nextIdx + 1} / ${slides.length}`;
-    if (card._bars) {
-      card._bars.forEach((b, i) => b.classList.toggle('is-active', i === nextIdx));
-    }
-
-    setTimeout(() => {
-      currentImg.remove();
-      card._animating = false;
-    }, SLIDE_TRANSITION_MS + 40);
+    ensurePhotoLoop();
   };
 
   photoCards.forEach((card, cardOrder) => {
     const slides = (card.dataset.slides || '').split(',').map((s) => s.trim()).filter(Boolean);
     card._slides = slides;
     card._slideIdx = 0;
-    card._animating = false;
+    card._elapsed = 0;
     card._hovered = false;
-    card._staggerDelay = 1700 + cardOrder * 750;
+    card._touching = false;
+    card._dragging = false;
+    card._suppressClick = false;
+    card._graceUntil = Date.now() + 600 + cardOrder * 450;
 
     const thumb = card.querySelector('.card__thumb');
     if (!thumb || slides.length <= 1) return;
 
+    // Build horizontal 1:1 swipe track holding all slides
+    const firstImg = thumb.querySelector('img');
+    const altBase = (firstImg && firstImg.alt) || card.dataset.title || '';
+    const track = document.createElement('span');
+    track.className = 'card__track';
+
+    slides.forEach((src, i) => {
+      const frame = document.createElement('span');
+      frame.className = 'card__slide-frame';
+      const img = document.createElement('img');
+      img.src = src;
+      img.width = 1080;
+      img.height = 1350;
+      img.alt = `${altBase} (${i + 1}/${slides.length})`;
+      img.loading = i === 0 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      frame.appendChild(img);
+      track.appendChild(frame);
+    });
+
+    if (firstImg) firstImg.remove();
+    thumb.insertBefore(track, thumb.firstChild);
+    card._track = track;
+
+    // IG-style segmented top progress bars
     const bars = document.createElement('span');
     bars.className = 'card__bars';
     bars.setAttribute('aria-hidden', 'true');
-    card._bars = slides.map((_, i) => {
+    card._barFills = slides.map(() => {
       const b = document.createElement('span');
-      b.className = 'card__bar' + (i === 0 ? ' is-active' : '');
+      b.className = 'card__bar';
+      const fill = document.createElement('span');
+      fill.className = 'card__bar-fill';
+      b.appendChild(fill);
       bars.appendChild(b);
-      return b;
+      return fill;
     });
     thumb.appendChild(bars);
 
+    // Subtle IG-style Desktop hover left/right navigation arrows
+    const prevBtn = document.createElement('span');
+    prevBtn.className = 'card__arrow card__arrow--prev';
+    prevBtn.setAttribute('role', 'button');
+    prevBtn.setAttribute('aria-label', 'ສະໄລ້ກ່ອນໜ້າ');
+    prevBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+
+    const nextBtn = document.createElement('span');
+    nextBtn.className = 'card__arrow card__arrow--next';
+    nextBtn.setAttribute('role', 'button');
+    nextBtn.setAttribute('aria-label', 'ສະໄລ້ຕໍ່ໄປ');
+    nextBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+
+    prevBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      goToPhotoSlide(card, card._slideIdx - 1, false);
+    });
+    nextBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      goToPhotoSlide(card, card._slideIdx + 1, false);
+    });
+
+    thumb.appendChild(prevBtn);
+    thumb.appendChild(nextBtn);
+    card._prevBtn = prevBtn;
+    card._nextBtn = nextBtn;
+    updatePhotoCardUI(card);
+
+    // Desktop Hover -> Freeze progress immediately; leave -> calm resume
     if (canHover) {
-      card.addEventListener('pointerenter', () => {
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
         card._hovered = true;
-        clearPhotoCardTimer(card);
         preloadCardSlides(card);
       });
       card.addEventListener('pointerleave', () => {
         card._hovered = false;
-        schedulePhotoCardAuto(card, 1400);
+        card._graceUntil = Date.now() + 450;
       });
     }
+
+    // Native 1:1 Touch & Mouse Horizontal Drag + Hold-to-Pause (IG UX)
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let dx = 0;
+    let axis = null; // 'x' | 'y' | null
+    let pointerActive = false;
+
+    const onStart = (x, y) => {
+      pointerActive = true;
+      card._touching = true;
+      card._dragging = false;
+      axis = null;
+      dx = 0;
+      startX = x;
+      startY = y;
+      startTime = Date.now();
+      preloadCardSlides(card);
+    };
+
+    const onMove = (x, y, preventFn) => {
+      if (!pointerActive) return;
+      const curDx = x - startX;
+      const curDy = y - startY;
+
+      if (!axis) {
+        if (Math.abs(curDx) < 7 && Math.abs(curDy) < 7) return;
+        axis = Math.abs(curDx) > Math.abs(curDy) * 1.15 ? 'x' : 'y';
+      }
+
+      if (axis === 'x') {
+        if (preventFn) preventFn();
+        card._dragging = true;
+        card._track.classList.add('is-dragging');
+        const width = thumb.clientWidth || 320;
+        // Soft rubber-band resistance at first & last slide
+        let effectiveDx = curDx;
+        if ((card._slideIdx === 0 && curDx > 0) || (card._slideIdx === slides.length - 1 && curDx < 0)) {
+          effectiveDx = curDx * 0.28;
+        }
+        dx = effectiveDx;
+        const basePct = -card._slideIdx * 100;
+        const dragPct = (effectiveDx / width) * 100;
+        card._track.style.transform = `translate3d(${(basePct + dragPct).toFixed(2)}%, 0, 0)`;
+      }
+    };
+
+    const onEnd = () => {
+      if (!pointerActive) return;
+      pointerActive = false;
+      card._touching = false;
+      const wasDragging = card._dragging;
+      card._dragging = false;
+      card._track.classList.remove('is-dragging');
+
+      const width = thumb.clientWidth || 320;
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = Math.abs(dx) / elapsed;
+
+      if (wasDragging) {
+        card._suppressClick = true;
+        setTimeout(() => {
+          card._suppressClick = false;
+        }, 120);
+
+        const threshold = width * 0.16;
+        if ((dx < -threshold || (dx < -24 && velocity > 0.35)) && card._slideIdx < slides.length - 1) {
+          goToPhotoSlide(card, card._slideIdx + 1, false);
+        } else if ((dx > threshold || (dx > 24 && velocity > 0.35)) && card._slideIdx > 0) {
+          goToPhotoSlide(card, card._slideIdx - 1, false);
+        } else {
+          updatePhotoCardUI(card);
+        }
+        card._graceUntil = Date.now() + RESUME_GRACE_MS;
+      } else {
+        // User just held finger on slide to read (no swipe) -> calm grace before resuming
+        card._graceUntil = Date.now() + RESUME_GRACE_MS;
+      }
+    };
+
+    thumb.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      },
+      { passive: true }
+    );
+    thumb.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!pointerActive || e.touches.length !== 1) return;
+        onMove(e.touches[0].clientX, e.touches[0].clientY, () => {
+          if (e.cancelable) e.preventDefault();
+        });
+      },
+      { passive: false }
+    );
+    thumb.addEventListener('touchend', onEnd, { passive: true });
+    thumb.addEventListener('touchcancel', onEnd, { passive: true });
+
+    // Mouse horizontal drag support on Desktop too
+    thumb.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || e.target.closest('.card__arrow')) return;
+      onStart(e.clientX, e.clientY);
+      const handleMove = (ev) => onMove(ev.clientX, ev.clientY, () => ev.preventDefault());
+      const handleUp = () => {
+        window.removeEventListener('mousemove', handleMove);
+        window.removeEventListener('mouseup', handleUp);
+        onEnd();
+      };
+      window.addEventListener('mousemove', handleMove);
+      window.addEventListener('mouseup', handleUp);
+    });
   });
 
   if (photoCards.length && 'IntersectionObserver' in window) {
@@ -324,12 +540,9 @@
           if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
             visiblePhotoCards.add(card);
             preloadCardSlides(card);
-            if (!card._hovered && !card._autoTimer) {
-              schedulePhotoCardAuto(card, card._staggerDelay || SLIDE_INTERVAL_MS);
-            }
+            ensurePhotoLoop();
           } else {
             visiblePhotoCards.delete(card);
-            clearPhotoCardTimer(card);
           }
         });
       },
@@ -341,10 +554,8 @@
       photoActiveIO.observe(card);
     });
   } else if (photoCards.length) {
-    photoCards.forEach((card) => {
-      visiblePhotoCards.add(card);
-      schedulePhotoCardAuto(card, card._staggerDelay || SLIDE_INTERVAL_MS);
-    });
+    photoCards.forEach((card) => visiblePhotoCards.add(card));
+    ensurePhotoLoop();
   }
 
   /* ---- Hero Showreel: Separated Desktop (Auto-Unmuted) vs Mobile (Muted Instant Play) ---- */
@@ -642,7 +853,10 @@
   };
 
   allCards.forEach((card) => {
-    card.addEventListener('click', () => openModalForCard(card, card));
+    card.addEventListener('click', (e) => {
+      if (card._suppressClick || e.target.closest('.card__arrow')) return;
+      openModalForCard(card, card);
+    });
   });
 
   modalClose.addEventListener('click', closeModal);

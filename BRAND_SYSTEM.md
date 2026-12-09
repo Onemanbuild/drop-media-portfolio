@@ -1,68 +1,54 @@
-# Drop Media — Brand Identity & Design System (v1.1)
+# Drop Media — Brand Identity & Design System (v1.2)
 
-> **Purpose:** Single source of truth for Drop Media's visual identity, brand voice, design tokens, logo mark, motion language, and content portfolio standards.
+> **Purpose:** Single source of truth for Drop Media's studio positioning, audience clarity, visual identity, logo mark, motion language, and interactive UX standards.
 
 ---
 
-## 1. Brand Positioning & Voice (Steve Jobs Principle)
+## 1. Studio Definition & Positioning (Steve Jobs Principle)
 
-- **Core Truth:** Drop Media is a Lao creative content studio powered by **AI + human storytelling and art direction**.
-- **Voice Principle ("Show the Problem Solved, Never Brag"):**
-  - Never self-label ("เราจริงใจ", "เราเก่ง", "ระดับพรีเมียม").
-  - Make clients **immediately see** what problem we solve for them: turning their idea, product, or knowledge into scroll-stopping Lao short-form videos and slides — tailored to *their* brand identity, delivered fast and consistently without hiring a full production crew.
-  - Speak openly about using AI where it accelerates production, paired with real human Lao writing and frame-by-frame direction.
-- **Lao Copy Discipline:**
-  - Authentic, natural everyday Lao (zero Thai-isms like `ແຄ່`, `ຜົນລັບ`, `ດູແລ`, `ມາກວ່າ`, `ໂດນ`, `ເຈ໋ງ`).
-  - Zero English middle-dots (`·` / `•`) inside Lao phrases — use natural Lao spacing, `ແລະ`, `,`, or `-`.
-  - No repetitive generic headings (`ຜົນງານ`).
+- **What Drop Media Is:** A modern **AI + Human Creative Media Studio** in Laos helping businesses, brands, creators, and artists produce scroll-stopping social media visuals, videos, lyric motion, and 2D/3D animation — built around each client's own brand identity.
+- **Core Problems Solved:**
+  1. Businesses and creators know consistent media builds trust and sales, but lack the time to produce daily/weekly content.
+  2. Hiring a full in-house designer + editor + motion team is costly and slow.
+  3. Generic templates blend into the feed and get scrolled past in under a second.
+- **Who It Is For (3 Core Segments):**
+  1. **Business Owners & Brands (ร้านค้า / ธุรกิจ / บริการ):** Single-image & 2-image Facebook/TikTok promo posts, product lookbooks, and brand videos.
+  2. **Creators & Knowledge Pages (ครีเอเตอร์ / เพจความรู้):** Consistent 9:16 Lao explainer videos and multi-slide educational carousels.
+  3. **Artists & Creative Projects (ศิลปิน / โปรเจกต์สร้างสรรค์):** Kinetic lyric motion videos, 2D/3D animation, and distinct launch visuals.
+- **What We Produce:**
+  - Single-image (`1 ຮູບ`) & 2-image (`2 ຮູບ`) Facebook/TikTok posts
+  - Multi-slide `4:5` Carousels (Editorial, Lifestyle Lookbook, Product)
+  - `9:16` Vertical Explainer, Promo, and Kinetic Lyric Motion Videos
+  - `16:9` / `9:16` 2D & 3D Animation
+  - Brand Visual Direction & Design Systems
+- **Transparent Builder Status (Active Development):**
+  - Drop Media openly communicates that its production system is **actively evolving and expanding** (`ຢູ່ໃນຊ່ວງພັດທະນາ ແລະ ຂະຫຍາຍຄວາມສາມາດຢ່າງຕໍ່ເນື່ອງ`), welcoming real client projects and co-developing fresh formats together.
 
 ---
 
 ## 2. Visual Direction — Warm Studio Amber-Orange
 
-Unified across the website, Hero Studio Reel (`16:9`), and signature client work — warm dark studio charcoal paired with **Studio Amber-Orange (`#E8A22E`)** and tactile archival paper accents:
-
-### Color Tokens (`:root`)
-| Token | Hex / Value | Role |
-| :--- | :--- | :--- |
-| `--bg` | `#11100E` | Warm Cinema Charcoal — main canvas |
-| `--surface` | `#191714` | Warm Espresso Slate — cards, frames, containers |
-| `--surface-2` | `#23201B` | Elevated / interactive hover surface |
-| `--paper` | `#F4EFE6` | Warm Archival Paper — high-contrast studio contact band |
-| `--ink` | `#F4EFE6` | Warm Ivory — primary display & body text on dark |
-| `--ink-dark` | `#14120F` | Deep Workshop Ink — high-contrast text on amber CTA & light paper |
-| `--muted` | `#ADA495` | Warm Stone — secondary descriptions |
-| `--subtle` | `#746C60` | Slate Index — technical markers, timestamps, metadata |
-| `--accent` | `#E8A22E` | **Studio Amber-Orange** — Drop Media's signature warm studio glow (cohesive with Hero Reel & Crypto bro lineage) |
-| `--accent-hover` | `#F5B13D` | Active / hover state for amber CTA & live indicators |
-| `--accent-soft` | `rgba(232, 162, 46, 0.14)` | Subtle tinted badge / focus ring background |
-| `--line` | `rgba(244, 239, 230, 0.10)` | Hairline studio dividers |
-| `--line-strong` | `rgba(244, 239, 230, 0.22)` | Emphasized card / interactive borders |
+- `--bg`: `#11100E` (Warm Cinema Charcoal)
+- `--surface`: `#191714` (Warm Espresso Slate)
+- `--surface-2`: `#23201B` (Elevated Hover Surface)
+- `--paper`: `#F4EFE6` (Warm Archival Paper — high-contrast invitation band)
+- `--ink`: `#F4EFE6` (Warm Ivory)
+- `--ink-dark`: `#14120F` (Workshop Ink on Amber & Light Paper)
+- `--muted`: `#ADA495` (Warm Stone)
+- `--subtle`: `#746C60` (Studio Metadata)
+- `--accent`: `#E8A22E` (Studio Amber-Orange)
+- `--accent-hover`: `#F5B13D`
+- **Logo Mark (Option B):** Pure Drop + Play Cutout (`assets/logo-mark.svg`, `assets/logo-lockup.svg`, `favicon.svg`) — flat vector, zero gradients.
 
 ---
 
-## 3. Logo System — "Pure Drop + Play Cutout" (Option B)
+## 3. Interactive UX Standards
 
-- **Concept:** A single unmistakable upright geometric **Drop** silhouette with an optically balanced **Play triangle** carved out of its center in negative space — reads instantly in 1 second as **Drop** + **Media**.
-- **Anti-AI-Slop Rules:**
-  - Strictly **flat solid vector fill** (`#E8A22E` on dark, `#14120F` on light, `#000000` in 1-color silhouette).
-  - Zero gradients, zero glowing halos, zero drop shadows.
-  - Passes `16×16px` favicon, `64×64px` circular avatar, and `#000` on `#FFF` silhouette tests.
-- **Files:**
-  - Mark only: [`assets/logo-mark.svg`](assets/logo-mark.svg)
-  - Horizontal Lockup: [`assets/logo-lockup.svg`](assets/logo-lockup.svg)
-  - Favicon: [`favicon.svg`](favicon.svg)
-
----
-
-## 4. Typography & Rhythm
-
-- **Primary Lao + Display:** `Noto Sans Lao` (`400`, `500`, `600`, `700`) paired with `Plus Jakarta Sans` (`500`, `600`, `700`, `800`) for wordmark, Latin headings, and numbers.
-- **Studio Index / Timecode:** `JetBrains Mono` (`500`, `600`) for frame numbers (`01`, `02`, `03`), aspect tags (`9:16`, `4:5`, `16:9`), and durations (`0:33`, `1:38`).
-
----
-
-## 5. Separated Playback Rules (Desktop vs. Mobile)
-
-- **Desktop (`pointer: fine`):** Hero attempts immediate **unmuted** autoplay on load (falling back cleanly to muted autoplay + highlighted amber sound button if a fresh browser blocks first-visit audio). Auto-pauses/mutes immediately when scrolled past the hero.
-- **Mobile (`pointer: coarse`):** Hero auto-plays immediately **muted** (`playsinline` + `webkit-playsinline` + `canplay` retry) with a prominent Studio Amber-Orange unmute button; below-the-fold video cards auto-preview muted as they enter the center viewport.
+- **IG-Style Photo Carousel UX (`4:5` Multi-Image Cards):**
+  - Calm readable `5.5s` per-slide progress (`SLIDE_INTERVAL_MS = 5500`) with smooth real-time top segmented progress bars.
+  - **1:1 Horizontal Finger Swipe** on touch devices (`touch-action: pan-y` so vertical page scroll is never hijacked) + subtle hover **`‹` / `›`** arrows on Desktop.
+  - **Instant Pause on Touch / Hold / Hover:** Touching or hovering freezes the progress bar at its exact millisecond; releasing or leaving gently resumes auto-progression without requiring extra clicks.
+  - **Single-Image Posts (`1 ຮູບ`):** Clean static showcase with zero progress bars or arrows; click opens Lightbox.
+- **Separated Video Playback Rules (Desktop vs. Mobile):**
+  - **Desktop (`pointer: fine`):** Hero tries unmuted autoplay first (falling back smoothly to muted + amber button if blocked); pauses/mutes immediately when scrolled past.
+  - **Mobile (`pointer: coarse`):** Hero auto-plays immediately muted (`playsinline` + `webkit-playsinline` + `canplay` retry) with prominent amber unmute pill; below-the-fold video cards auto-preview muted as they center in viewport.
