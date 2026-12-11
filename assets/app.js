@@ -50,6 +50,8 @@
   let activeSlideIndex = 0;
   let lastTrigger = null;
   let previewCard = null;
+  let unmutedCard = null;
+  let hoveredVideoCard = null;
   let previewTimer = null;
   let showreelInView = true;
 
@@ -92,12 +94,13 @@
     showreelVideo.play().catch(() => {});
   };
 
-  /* ---- Inline Video Card Preview (Muted, Single Active) ---- */
+  /* ---- Inline Video Card Preview & 1-Tap Sound (No Popup Required) ---- */
   const stopCardPreview = () => {
     if (!previewCard) return;
     const card = previewCard;
     previewCard = null;
-    card.classList.remove('is-previewing');
+    if (unmutedCard === card) unmutedCard = null;
+    card.classList.remove('is-previewing', 'is-unmuted');
     const v = card.querySelector('.card__video');
     if (v) {
       try {
@@ -113,9 +116,35 @@
     if (live) live.remove();
   };
 
-  const startCardPreview = (card) => {
+  const setCardUnmutedState = (card, v, live, shouldUnmute) => {
+    if (!v || !live) return;
+    if (shouldUnmute) {
+      pauseShowreel();
+      v.muted = false;
+      v.defaultMuted = false;
+      unmutedCard = card;
+      card.classList.add('is-unmuted');
+      live.textContent = 'ກຳລັງຫຼິ້ນສຽງ';
+      if (v.paused) v.play().catch(() => {});
+    } else {
+      v.muted = true;
+      v.defaultMuted = true;
+      if (unmutedCard === card) unmutedCard = null;
+      card.classList.remove('is-unmuted');
+      live.textContent = 'ກົດເພື່ອເປີດສຽງ';
+    }
+  };
+
+  const startCardPreview = (card, { unmute = false } = {}) => {
     if (!card || !card.dataset.video || !modal.hidden) return;
-    if (previewCard === card) return;
+    if (previewCard === card) {
+      if (unmute) {
+        const existingV = card.querySelector('.card__video');
+        const existingLive = card.querySelector('.card__live');
+        setCardUnmutedState(card, existingV, existingLive, true);
+      }
+      return;
+    }
     stopCardPreview();
 
     const thumb = card.querySelector('.card__thumb');
@@ -124,13 +153,13 @@
     const v = document.createElement('video');
     v.className = 'card__video';
     v.src = card.dataset.video;
-    v.muted = true;
-    v.defaultMuted = true;
+    v.muted = !unmute;
+    v.defaultMuted = !unmute;
     v.loop = true;
     v.playsInline = true;
     v.autoplay = true;
     v.preload = 'auto';
-    v.setAttribute('muted', '');
+    if (!unmute) v.setAttribute('muted', '');
     v.setAttribute('playsinline', '');
     v.setAttribute('webkit-playsinline', 'true');
     v.setAttribute('aria-hidden', 'true');
@@ -143,7 +172,7 @@
 
     const live = document.createElement('span');
     live.className = 'card__live';
-    live.textContent = 'ກົດເພື່ອເປີດສຽງ';
+    live.textContent = unmute ? 'ກຳລັງຫຼິ້ນສຽງ' : 'ກົດເພື່ອເປີດສຽງ';
 
     thumb.appendChild(v);
     thumb.appendChild(progress);
@@ -160,17 +189,67 @@
       }
     });
     v.addEventListener('timeupdate', () => {
+      if (previewCard === card && v.currentTime > 0.02) {
+        card.classList.add('is-previewing');
+      }
       if (v.duration && Number.isFinite(v.duration)) {
         fill.style.width = `${Math.min(100, (v.currentTime / v.duration) * 100).toFixed(1)}%`;
       }
     });
 
     previewCard = card;
+    if (unmute) {
+      pauseShowreel();
+      unmutedCard = card;
+      card.classList.add('is-unmuted');
+    }
+
     const playPromise = v.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {});
+      playPromise.catch(() => {
+        if (unmute && previewCard === card) {
+          setCardUnmutedState(card, v, live, false);
+        }
+      });
     }
   };
+
+  const toggleCardSound = (card) => {
+    if (!card || !card.dataset.video) return;
+    if (previewCard === card && unmutedCard === card) {
+      const v = card.querySelector('.card__video');
+      const live = card.querySelector('.card__live');
+      setCardUnmutedState(card, v, live, false);
+    } else {
+      startCardPreview(card, { unmute: true });
+    }
+  };
+
+  // Inject subtle Fullscreen Lightbox expand button (⤢) on each video card
+  videoCards.forEach((card) => {
+    const thumb = card.querySelector('.card__thumb');
+    if (!thumb || thumb.querySelector('.card__expand')) return;
+    const expandBtn = document.createElement('span');
+    expandBtn.className = 'card__expand';
+    expandBtn.setAttribute('role', 'button');
+    expandBtn.setAttribute('tabindex', '0');
+    expandBtn.setAttribute('aria-label', 'ຂະຫຍາຍເຕັມຈໍ');
+    expandBtn.innerHTML =
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    expandBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openModalForCard(card, card);
+    });
+    expandBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        openModalForCard(card, card);
+      }
+    });
+    thumb.appendChild(expandBtn);
+  });
 
   /* ---- IG-Style Interactive Photo Carousels (5.5s Smooth Progress + 1:1 Swipe + Pause on Touch/Hover) ---- */
   const SLIDE_INTERVAL_MS = 5500;
@@ -659,36 +738,35 @@
     }
   }
 
-  /* ---- Video Card Hover (Desktop) & Scroll-in-View Auto-Preview (Mobile/Touch) ---- */
+  /* ---- Video Card Hover (Desktop) & Scroll-in-View Auto-Preview (Both + Offscreen Unmute Guard) ---- */
   if (!isTouchDevice) {
     videoCards.forEach((card) => {
       card.addEventListener('pointerenter', (e) => {
         if (e.pointerType === 'touch') return;
+        hoveredVideoCard = card;
+        if (unmutedCard) return; // Don't cut off a card the user is actively listening to
         if (previewTimer) clearTimeout(previewTimer);
         previewTimer = setTimeout(() => startCardPreview(card), 85);
       });
       card.addEventListener('pointerleave', () => {
+        if (hoveredVideoCard === card) hoveredVideoCard = null;
         if (previewTimer) {
           clearTimeout(previewTimer);
           previewTimer = null;
         }
-        if (previewCard === card) stopCardPreview();
-      });
-      card.addEventListener('focusin', () => {
-        if (previewTimer) clearTimeout(previewTimer);
-        previewTimer = setTimeout(() => startCardPreview(card), 120);
-      });
-      card.addEventListener('focusout', () => {
-        if (previewCard === card) stopCardPreview();
+        if (previewCard === card && unmutedCard !== card) stopCardPreview();
       });
     });
-  } else if (!reduceMotion && 'IntersectionObserver' in window) {
+  }
+
+  if (!reduceMotion && 'IntersectionObserver' in window) {
     const inView = new Set();
     let scrollTimer = null;
 
     const pickCenterCard = () => {
       if (!modal.hidden || document.hidden) return;
-      // Only defer to Hero when user is actively watching Hero WITH SOUND in view
+      if (unmutedCard) return; // Keep playing the video the user unmuted while it's in view
+      if (!isTouchDevice && hoveredVideoCard) return; // Respect active hover on Desktop
       if (showreelInView && showreelVideo && !showreelVideo.paused && !showreelVideo.muted) return;
 
       const targetY = window.innerHeight * 0.48;
@@ -710,20 +788,20 @@
 
       if (bestCard) {
         startCardPreview(bestCard);
-      } else {
+      } else if (!hoveredVideoCard) {
         stopCardPreview();
       }
     };
 
     const schedulePick = () => {
       if (scrollTimer) clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(pickCenterCard, 90);
+      scrollTimer = setTimeout(pickCenterCard, 110);
     };
 
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.3) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.28) {
             inView.add(entry.target);
           } else {
             inView.delete(entry.target);
@@ -732,7 +810,7 @@
         });
         schedulePick();
       },
-      { threshold: [0, 0.3, 0.6] }
+      { threshold: [0, 0.28, 0.6] }
     );
 
     videoCards.forEach((card) => io.observe(card));
@@ -759,6 +837,25 @@
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       applyFilter(btn.dataset.filter || 'all');
+    });
+  });
+
+  /* ---- Interactive Service Columns -> Quick-Jump to Matching Format ---- */
+  const showcaseEl = document.getElementById('showcase');
+  document.querySelectorAll('[data-jump-filter]').forEach((item) => {
+    const jump = () => {
+      const targetFilter = item.dataset.jumpFilter || 'all';
+      applyFilter(targetFilter);
+      if (showcaseEl) {
+        showcaseEl.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      }
+    };
+    item.addEventListener('click', jump);
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        jump();
+      }
     });
   });
 
@@ -854,7 +951,11 @@
 
   allCards.forEach((card) => {
     card.addEventListener('click', (e) => {
-      if (card._suppressClick || e.target.closest('.card__arrow')) return;
+      if (card._suppressClick || e.target.closest('.card__arrow') || e.target.closest('.card__expand')) return;
+      if (card.dataset.video) {
+        toggleCardSound(card);
+        return;
+      }
       openModalForCard(card, card);
     });
   });

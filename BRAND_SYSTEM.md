@@ -1,4 +1,4 @@
-# Drop Media — Brand Identity & Design System (v1.2)
+# Drop Media — Brand Identity & Design System (v1.3)
 
 > **Purpose:** Single source of truth for Drop Media's studio positioning, audience clarity, visual identity, logo mark, motion language, and interactive UX standards.
 
@@ -26,19 +26,23 @@
 
 ---
 
-## 2. Visual Direction — Warm Studio Amber-Orange
+## 2. Visual Direction — Disciplined 3-Tone Editorial (Option C)
 
 - `--bg`: `#11100E` (Warm Cinema Charcoal)
-- `--surface`: `#191714` (Warm Espresso Slate)
-- `--surface-2`: `#23201B` (Elevated Hover Surface)
-- `--paper`: `#F4EFE6` (Warm Archival Paper — high-contrast invitation band)
+- `--surface`: `#181613` (Warm Espresso Slate)
+- `--surface-2`: `#221F1A` (Elevated Hover Surface)
+- `--paper`: `#F4EFE6` (Warm Archival Paper — full-width mid-page editorial break + contact card)
+- `--paper-soft`: `#E9E2D5` (Museum Matte Frame on Paper)
 - `--ink`: `#F4EFE6` (Warm Ivory)
 - `--ink-dark`: `#14120F` (Workshop Ink on Amber & Light Paper)
-- `--muted`: `#ADA495` (Warm Stone)
-- `--subtle`: `#746C60` (Studio Metadata)
-- `--accent`: `#E8A22E` (Studio Amber-Orange)
+- `--muted`: `#ACA396` (Warm Stone)
+- `--subtle`: `#787064` (Studio Metadata & Quiet Section Kickers)
+- `--accent`: `#E8A22E` (Studio Amber-Orange — strictly reserved for Brand Logo, Primary CTAs, 1 Hero Highlight phrase, and active playback progress; NEVER diluted onto decorative borders, kickers, or pill tags)
 - `--accent-hover`: `#F5B13D`
+- **Page Pacing & Tonal Rhythm:** 4 clean sections — Dark Hero -> Dark Selected Work (Proof First) -> Full-Width Warm Paper (`#F4EFE6`) Service Clarity -> Warm Paper Contact Card (+ subtle `ACTIVE STUDIO` footnote).
+- **1-Tap Inline Video UX:** Video cards auto-preview muted in-feed as you scroll/hover; 1 tap/click toggles sound **directly inside the card** without forcing a Lightbox popup (optional `⤢` expand button in top-right corner for fullscreen).
 - **Logo Mark (Option B):** Pure Drop + Play Cutout (`assets/logo-mark.svg`, `assets/logo-lockup.svg`, `favicon.svg`) — flat vector, zero gradients.
+- **Lao Copy Voice:** Understated, warm, spoken Lao (`ຕິດຕໍ່`, zero Thai-isms like `ໂຈດ`/`ແຄ່`/`ຜົນລັບ`, zero middle-dots `·` inside Lao text, zero loud hype).
 
 ---
 
